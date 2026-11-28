@@ -1,6 +1,38 @@
-### mate-media 1.29.0
+### mate-power-manager 1.29.1
 
-### mate-media 1.28.1
+  * Translations update from Fedora Weblate (#435)
+  * wayland: small fixes
+  * fix double-free removing Wayland idle notify
+  * Translations update from Fedora Weblate (#426)
+  * backlight: move helper from sbindir to libexecdir
+  * gpm-tray-icon: Icon empty in notification area with SNI
+
+### mate-power-manager1.29.0
+
+  * Make ayatana-appindicator dependency optional
+  * Wayland support (#431)
+  * build(deps): bump actions/checkout from 6 to 7
+  * build(deps): bump actions/cache from 5 to 6
+  * gpm-manager: Remove unsupported markup
+  * missing tab, e. g. format the line as the one before it
+  * Replicate the icon tooltip in its title as well so a11y technologies can pick it up
+  * Fix brightness applet scroll
+  * Weblate migration (#424)
+  * try xfvb to run tests with virtual display
+  * ci: migrate from Travis CI to GitHub Actions
+  * fix memory leak
+  * applets: Fix automake build errors with in-process applets
+  * power-profiles: Fix menu positioning in Wayland
+  * applets: Add support for building applets in-process
+  * fixup! add: switch kbd-backlight-enable
+  * fixup! backlight: Save brightness changes running on battery
+  * add: switch kbd-backlight-enable
+  * Refactor: kbd_backlight: Backlight toggling
+  * Update layout of gpm-prefs.ui
+  * Keyboard backlight handling improvements (#404)
+  * ci: fix travis build failures caused by recent travis changes
+
+### mate-power-manager 1.28.1
 
   * Distribute Meson build system
 
