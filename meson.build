@@ -1,5 +1,5 @@
 project('mate-power-manager', 'c',
-  version : '1.29.0',
+  version : '1.29.1',
   default_options : ['warning_level=1'],
   meson_version : '>=0.50.0'
 )
