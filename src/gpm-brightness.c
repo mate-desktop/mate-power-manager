@@ -1029,6 +1029,7 @@ gpm_brightness_ddc_set (GpmBrightness *brightness, guint percentage)
 
 	gpm_brightness_ddc_ready (brightness, TRUE);
 
+#ifdef HAVE_DDCUTIL_SET_VCP_VALUE2
 	for (i = 0; i < GPM_DDC_RETRIES; i++) {
 		DDCA_Status rc;
 
@@ -1039,6 +1040,29 @@ gpm_brightness_ddc_set (GpmBrightness *brightness, guint percentage)
 						    GPM_DDC_BRIGHTNESS_CODE,
 						    (target >> 8) & 0xff,
 						    target & 0xff);
+#else
+	/* libddcutil before 2.2.6 has only the verifying call.  Verification is
+	 * exactly what this driver cannot do - it keeps reporting the previous
+	 * value for up to a second after a good write - so switch it off.  The
+	 * setting is per thread, and every DDC/CI call runs on the worker. */
+	ddca_enable_verify (FALSE);
+
+	for (i = 0; i < GPM_DDC_RETRIES; i++) {
+		DDCA_Status rc;
+
+		gpm_brightness_ddc_mark_op (brightness);
+#ifdef __GNUC__
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wdeprecated-declarations"
+#endif
+		rc = ddca_set_non_table_vcp_value (brightness->priv->ddc_handle,
+						   GPM_DDC_BRIGHTNESS_CODE,
+						   (target >> 8) & 0xff,
+						   target & 0xff);
+#ifdef __GNUC__
+#pragma GCC diagnostic pop
+#endif
+#endif
 		g_debug ("DDC set %u%% -> raw %u: rc=%d (%s)", percentage, target, rc,
 			 ddca_rc_name (rc));
 		if (rc == DDCRC_OK) {

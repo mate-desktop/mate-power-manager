@@ -133,6 +133,13 @@ conf.set('WITH_LIBSECRET', libsecret.found())
 conf.set('APPLETS_INPROCESS', enable_applets_inprocess)
 conf.set('HAVE_X11', 1)
 conf.set('HAVE_DDCUTIL', ddcutil.found())
+# ddca_set_non_table_vcp_value2() - the call that skips the read-back - only
+# exists since libddcutil 2.2.6.  Older libraries get the deprecated call with
+# verification switched off, which is equivalent here.
+conf.set10('HAVE_DDCUTIL_SET_VCP_VALUE2',
+           ddcutil.found() and
+           cc.has_function('ddca_set_non_table_vcp_value2',
+                           dependencies : ddcutil))
 conf.set('HAVE_APP_INDICATOR', appindicator.found())
 conf.set_quoted('GETTEXT_PACKAGE', meson.project_name())
 conf.set_quoted('LOCALEDIR',

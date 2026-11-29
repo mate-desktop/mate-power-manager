@@ -115,6 +115,27 @@ AC_DEFINE([HAVE_X11], 1, [Define if X11 support is available])
 PKG_CHECK_MODULES(DDCUTIL, [ddcutil >= 2.0.0], [
 	AC_DEFINE([HAVE_DDCUTIL], 1, [Define if DDC/CI support is available])
 	have_ddcutil=yes
+	dnl ddca_set_non_table_vcp_value2() - the call that skips the read-back -
+	dnl only exists since libddcutil 2.2.6.  With an older library use the
+	dnl deprecated call and switch verification off instead; both are
+	dnl equivalent, since a setting of the VCP value is all this driver can do.
+	save_CFLAGS="$CFLAGS"
+	save_LIBS="$LIBS"
+	CFLAGS="$CFLAGS $DDCUTIL_CFLAGS"
+	LIBS="$LIBS $DDCUTIL_LIBS"
+	AC_LINK_IFELSE([AC_LANG_PROGRAM([[
+#include <ddcutil_c_api.h>
+]], [[
+	void *p = (void *) ddca_set_non_table_vcp_value2;
+	(void) p;
+]])], [
+		AC_DEFINE([HAVE_DDCUTIL_SET_VCP_VALUE2], 1,
+			  [Define if libddcutil has ddca_set_non_table_vcp_value2()])
+	], [
+		AC_MSG_WARN([libddcutil without ddca_set_non_table_vcp_value2(), using the verifying call with verification disabled])
+	])
+	CFLAGS="$save_CFLAGS"
+	LIBS="$save_LIBS"
 ], [have_ddcutil=no])
 AC_SUBST(DDCUTIL_CFLAGS)
 AC_SUBST(DDCUTIL_LIBS)
