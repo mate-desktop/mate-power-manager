@@ -68,9 +68,6 @@
  * it again when it is not what the user asked for. */
 #define GPM_DDC_REASSERT_SECONDS	15
 #define GPM_DDC_REASSERT_MAX		300
-/* same for the gamma ramp: a Wayland output can vanish (monitor switched to
- * another input) and come back; keep pushing the last value until it sticks */
-#define GPM_GAMMA_RETRY_SECONDS	5
 #define GPM_DDC_APPLY_MS	200
 #define GPM_DDC_CONFIRM_TRIES	2
 #define GPM_DDC_SETTLE_MS	250
@@ -94,6 +91,9 @@
 /* A gamma ramp of 0 makes the screen unreadable - there is no hardware
  * backlight to restore it with a button, so keep a floor. */
 #define GPM_GAMMA_MIN_LEVEL		0.10
+/* same for the gamma ramp: a Wayland output can vanish (monitor switched to
+ * another input) and come back; keep pushing the last value until it sticks */
+#define GPM_GAMMA_RETRY_SECONDS	5
 
 struct GpmBrightnessPrivate
 {
@@ -106,8 +106,10 @@ struct GpmBrightnessPrivate
 	gdouble			 gamma_level;	/* 0.0 .. 1.0, 1.0 = untouched */
 	GSettings		*settings;
 	gchar			*backend;	/* auto | notebook | kernel | ddc | gamma */
-#ifdef HAVE_DDCUTIL
+	/* Set only when libddcutil is available, but kept outside the #ifdef: the
+	 * backend selection and the set() path consult it either way. */
 	gboolean		 use_ddc;	/* real monitor brightness through DDC/CI */
+#ifdef HAVE_DDCUTIL
 	DDCA_Display_Handle	 ddc_handle;
 	guint			 ddc_max;	/* VCP 0x10 maximum, read once */
 	GThread			*ddc_thread;	/* owns the bus; never blocks the UI */
@@ -567,8 +569,10 @@ gpm_brightness_setup_display (GpmBrightness *brightness)
 		if (!any_output) {
 			gboolean force_kernel =
 				g_strcmp0 (brightness->priv->backend, "kernel") == 0;
+#ifdef HAVE_DDCUTIL
 			gboolean force_ddc =
 				g_strcmp0 (brightness->priv->backend, "ddc") == 0;
+#endif
 			gboolean force_gamma =
 				g_strcmp0 (brightness->priv->backend, "gamma") == 0;
 

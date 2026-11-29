@@ -112,7 +112,7 @@ libm = cc.find_library('m', required: false)
 xrandr = dependency('xrandr', version : '>= 1.3.0', required: true)
 # Optional: real monitor brightness (DDC/CI) for desktops, where there is no
 # backlight property and the gamma ramp is only a software dimmer.
-ddcutil = dependency('ddcutil', version : '>= 2.0.0', required : false)
+ddcutil = dependency('ddcutil', version : '>= 2.0.0', required : get_option('ddcutil'))
 xproto = dependency('xproto', version : '>= 7.0.15', required: true)
 x11 = dependency('x11', version : '>= 1.3.0', required: true)
 xext = dependency('xext', version : '>= 1.3.0', required: true)

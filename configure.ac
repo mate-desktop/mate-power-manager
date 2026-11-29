@@ -112,6 +112,12 @@ AC_DEFINE([HAVE_X11], 1, [Define if X11 support is available])
 
 # DDC/CI: real monitor brightness on desktops, where there is no backlight
 # property.  Optional - without libddcutil the gamma ramp is used instead.
+AC_ARG_ENABLE(ddcutil,
+	AS_HELP_STRING([--disable-ddcutil],
+		[disable DDC/CI monitor brightness (libddcutil)]),
+	[], [enable_ddcutil=auto])
+
+AS_IF([test "x$enable_ddcutil" != "xno"], [
 PKG_CHECK_MODULES(DDCUTIL, [ddcutil >= 2.0.0], [
 	AC_DEFINE([HAVE_DDCUTIL], 1, [Define if DDC/CI support is available])
 	have_ddcutil=yes
@@ -136,7 +142,13 @@ PKG_CHECK_MODULES(DDCUTIL, [ddcutil >= 2.0.0], [
 	])
 	CFLAGS="$save_CFLAGS"
 	LIBS="$save_LIBS"
-], [have_ddcutil=no])
+], [
+	if test "x$enable_ddcutil" = "xyes"; then
+		AC_MSG_ERROR([DDC/CI support was requested but libddcutil >= 2.0.0 was not found])
+	fi
+	have_ddcutil=no
+])
+])
 AC_SUBST(DDCUTIL_CFLAGS)
 AC_SUBST(DDCUTIL_LIBS)
 
