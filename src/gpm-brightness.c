@@ -836,6 +836,14 @@ gpm_brightness_ddc_get (GpmBrightness *brightness, guint *percentage)
 		if (max == 0)
 			max = brightness->priv->ddc_max;
 
+		/* Some monitors answer the read with nonsense while they accept
+		 * every write - measured: 167, 222 and 250 from a panel whose VCP
+		 * maximum is 100.  Reporting that as a percentage puts the slider
+		 * past its end and makes the re-assert logic rewrite the value
+		 * forever, so an implausible reply counts as no reply. */
+		if (max == 0 || max > 1000 || cur > max)
+			continue;
+
 		*percentage = (cur * 100 + max / 2) / max;
 		return TRUE;
 	}
@@ -948,11 +956,18 @@ gpm_brightness_ddc_worker (gpointer data)
 				continue;
 			}
 
-			/* Some panels answer the read with garbage no matter what we
-			 * write; do not hammer the bus because of that - back off
-			 * up to five minutes while the mismatch repeats. */
+			/* No readable value: the monitor accepts writes but answers
+			 * the read with nonsense (or not at all).  Rewriting cannot
+			 * fix what we cannot observe, and each attempt costs a bus
+			 * transaction - leave the panel alone. */
+			if (!known)
+				continue;
+
+			/* The monitor reports something else: it was reset, switched
+			 * away and back, or lost the value.  Back off up to five
+			 * minutes while the mismatch repeats. */
 			g_debug ("re-asserting brightness %u%% (monitor reports %d, next check in %u s)",
-				 wanted, known ? (gint) current : -1,
+				 wanted, (gint) current,
 				 MIN (brightness->priv->ddc_reassert * 2, GPM_DDC_REASSERT_MAX));
 			brightness->priv->ddc_reassert =
 				MIN (brightness->priv->ddc_reassert * 2, GPM_DDC_REASSERT_MAX);
@@ -1089,7 +1104,9 @@ gpm_brightness_ddc_set (GpmBrightness *brightness, guint percentage)
 	/* Nothing was confirmed.  Ask the monitor what it actually has, so the UI
 	 * shows the truth instead of the value we hoped for: roughly half of the
 	 * writes on this driver are dropped, and a slider that lies is worse than
-	 * one that snaps back. */
+	 * one that snaps back.  An implausible reply is not the truth, though -
+	 * keep the value we asked for instead of putting a nonsense percentage
+	 * on the slider. */
 	{
 		DDCA_Non_Table_Vcp_Value back;
 
@@ -1101,6 +1118,12 @@ gpm_brightness_ddc_set (GpmBrightness *brightness, guint percentage)
 
 			if (max == 0)
 				max = 100;
+
+			if (cur > max) {
+				g_debug ("DDC read is nonsense (raw %u > max %u); "
+					 "keeping %u%%", cur, max, percentage);
+				return FALSE;
+			}
 
 			g_mutex_lock (&brightness->priv->ddc_lock);
 			brightness->priv->cache_percentage = (cur * 100 + max / 2) / max;
