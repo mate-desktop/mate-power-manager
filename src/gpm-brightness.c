@@ -680,13 +680,33 @@ gpm_brightness_ddc_lib_init (void)
 	g_mutex_unlock (&ddc_init_lock);
 }
 
-/* One owner for the scan result, one lock for the lifetime of the pointer. */
+/* One owner for the scan result, one lock for the lifetime of the pointer.
+ *
+ * trylock, not lock: the warm-up thread can hold ddc_init_lock for minutes
+ * while ddca_init() probes buses that answer nothing (a monitor on an input
+ * without DDC/CI, or one that is asleep).  Waiting here means the caller - the
+ * D-Bus method that the panel's applet call runs - blocks the daemon's main
+ * loop and with it the whole session's brightness UI.  Better to answer
+ * "nothing available yet" in 3 s; the warm-up finishes and the next call
+ * succeeds. */
 static DDCA_Display_Info_List *
 gpm_brightness_ddc_info_list (void)
 {
 	DDCA_Display_Info_List *list;
+	gint64                 deadline;
 
-	g_mutex_lock (&ddc_init_lock);
+	deadline = g_get_monotonic_time () + 3 * G_USEC_PER_SEC;
+	while (!g_mutex_trylock (&ddc_init_lock))
+		{
+			if (g_get_monotonic_time () > deadline)
+				{
+					g_debug ("libddcutil still initialising, "
+						 "not waiting any longer");
+					return NULL;
+				}
+			g_usleep (20 * 1000);
+		}
+
 	if (ddc_info_cache == NULL)
 		ddca_get_display_info_list2 (TRUE, &ddc_info_cache);
 	list = ddc_info_cache;
@@ -2181,20 +2201,30 @@ gpm_brightness_init (GpmBrightness *brightness)
 	brightness->priv->hw_changed = FALSE;
 	brightness->priv->extension_levels = -1;
 
-#ifdef HAVE_DDCUTIL
-	/* Warm libddcutil up in the background so switching to the ddc backend
-	 * is immediate instead of waiting for init + bus scan. */
-	{
-		GThread *warm = g_thread_new ("ddc-warmup",
-					      gpm_brightness_ddc_warmup, NULL);
-		g_thread_unref (warm);
-	}
-#endif
 	brightness->priv->settings = g_settings_new ("org.mate.power-manager");
 	brightness->priv->backend =
 		g_settings_get_string (brightness->priv->settings,
 				       "brightness-backend");
 	g_debug ("Brightness backend preference: %s", brightness->priv->backend);
+
+#ifdef HAVE_DDCUTIL
+	/* Warm libddcutil up in the background so switching to the ddc backend
+	 * is immediate instead of waiting for init + bus scan - but ONLY when the
+	 * ddc backend can actually be in use.  ddca_init() probes every i2c bus,
+	 * and on a monitor that does not answer DDC/CI that scan does not finish
+	 * for minutes; meanwhile it holds ddc_init_lock, so every brightness call
+	 * queues behind it and the daemon stops answering D-Bus altogether
+	 * (measured: the panel froze ~100 s at login because the applet's
+	 * synchronous call waited on a daemon that would never reply).  A gamma or
+	 * kernel session pays nothing for this by never starting the scan. */
+	if (g_strcmp0 (brightness->priv->backend, "ddc") == 0 ||
+	    g_strcmp0 (brightness->priv->backend, "auto") == 0)
+		{
+			GThread *warm = g_thread_new ("ddc-warmup",
+						      gpm_brightness_ddc_warmup, NULL);
+			g_thread_unref (warm);
+		}
+#endif
 
 	g_signal_connect (brightness->priv->settings,
 			  "changed::brightness-backend",

@@ -136,58 +136,116 @@ static void      gpm_applet_destroy_cb            (GtkWidget *widget);
 #define GPM_BRIGHTNESS_APPLET_PERCENT_CHANGE_SCROLL 5  /* scrolling over the indicator icon */
 #define GPM_BRIGHTNESS_APPLET_PERCENT_CHANGE_PAGE 10  /* page up/down keys when the popup is open */
 
-/**
- * gpm_applet_get_brightness:
- * Return value: Success value, or zero for failure
- **/
 static gboolean gpm_brightness_applet_dbus_connect (GpmBrightnessApplet *applet);
+static void     gpm_applet_get_brightness_async (GpmBrightnessApplet *applet);
+
+/* Asynchronous twin of a GetBrightness call, for the paths that run on the
+ * panel's main loop while the daemon may not be listening yet.
+ *
+ * dbus-glib's synchronous call waits 25 s.  The daemon spends that long - or
+ * much longer - inside ddca_init() scanning i2c buses on a monitor that answers
+ * no DDC/CI, and it does not process any D-Bus message meanwhile.  Called from
+ * the panel, a synchronous GetBrightness therefore froze the WHOLE panel: the
+ * tray appeared minutes after login, and at-spi declared the panel unresponsive
+ * twice in between.  A bounded async call cannot do that - the worst case is a
+ * level that arrives late. */
+static void
+gpm_applet_get_brightness_done_cb (GObject      *source,
+				   GAsyncResult *res,
+				   gpointer      data)
+{
+	GpmBrightnessApplet *applet = data;
+	GError   *error = NULL;
+	GVariant *reply;
+	guint     level = 0;
+
+	reply = g_dbus_connection_call_finish (G_DBUS_CONNECTION (source), res, &error);
+	if (reply != NULL) {
+		g_variant_get (reply, "(u)", &level);
+		g_variant_unref (reply);
+		applet->level = level;
+		applet->call_worked = TRUE;
+	} else {
+		g_debug ("async GetBrightness failed: %s",
+			 error != NULL ? error->message : "unknown");
+		applet->call_worked = FALSE;
+	}
+	g_clear_error (&error);
+
+	gpm_applet_update_popup_level (applet);
+	gpm_applet_draw_cb (applet);
+
+	g_object_unref (applet);
+}
+
+static void
+gpm_applet_get_brightness_async (GpmBrightnessApplet *applet)
+{
+	GDBusConnection *bus;
+
+	bus = g_bus_get_sync (G_BUS_TYPE_SESSION, NULL, NULL);
+	if (bus == NULL)
+		return;
+
+	g_dbus_connection_call (bus,
+				GPM_DBUS_SERVICE,
+				GPM_DBUS_PATH_BACKLIGHT,
+				GPM_DBUS_INTERFACE_BACKLIGHT,
+				"GetBrightness",
+				NULL,
+				G_VARIANT_TYPE ("(u)"),
+				G_DBUS_CALL_FLAGS_NONE,
+				3000,          /* never 25 s on the panel's loop */
+				NULL,
+				gpm_applet_get_brightness_done_cb,
+				g_object_ref (applet));
+	g_object_unref (bus);
+}
 
 /* The proxy is created once at start-up, and start-up usually loses the race
  * against the lazily activated daemon: the proxy stays NULL and every call
- * silently does nothing while the slider keeps moving.  Retry on demand. */
+ * silently does nothing while the slider keeps moving.  Retry on demand.
+ *
+ * On demand, not blindly: dbus-glib's default call timeout is 25 s and the
+ * connect is synchronous ON THE PANEL'S MAIN LOOP.  At login the daemon is
+ * still scanning its buses, so an unconditional attempt froze the whole panel -
+ * measured as four stalls in a row (~100 s) before the tray appeared at all,
+ * with at-spi giving up on the "unresponsive" panel in between.  So ask the bus
+ * first, cheaply, and only go near dbus-glib when somebody owns the name. */
 static gboolean
 gpm_applet_ensure_connected (GpmBrightnessApplet *applet)
 {
+	GDBusConnection *bus;
+	GVariant        *reply;
+	gboolean         has_owner = FALSE;
+
 	if (applet->proxy != NULL)
 		return TRUE;
+
+	bus = g_bus_get_sync (G_BUS_TYPE_SESSION, NULL, NULL);
+	if (bus == NULL)
+		return FALSE;
+
+	reply = g_dbus_connection_call_sync (bus,
+					     "org.freedesktop.DBus",
+					     "/org/freedesktop/DBus",
+					     "org.freedesktop.DBus",
+					     "NameHasOwner",
+					     g_variant_new ("(s)", GPM_DBUS_SERVICE),
+					     G_VARIANT_TYPE ("(b)"),
+					     G_DBUS_CALL_FLAGS_NONE, 500, NULL, NULL);
+	if (reply != NULL) {
+		g_variant_get (reply, "(b)", &has_owner);
+		g_variant_unref (reply);
+	}
+	g_object_unref (bus);
+
+	if (!has_owner)
+		return FALSE;
 
 	return gpm_brightness_applet_dbus_connect (applet);
 }
 
-static gboolean
-gpm_applet_get_brightness (GpmBrightnessApplet *applet)
-{
-	GError  *error = NULL;
-	gboolean ret;
-	guint policy_brightness;
-
-	if (!gpm_applet_ensure_connected (applet)) {
-		g_warning ("not connected\n");
-		return FALSE;
-	}
-
-	ret = dbus_g_proxy_call (applet->proxy, "GetBrightness", &error,
-				 G_TYPE_INVALID,
-				 G_TYPE_UINT, &policy_brightness,
-				 G_TYPE_INVALID);
-	if (error) {
-		g_debug ("ERROR: %s\n", error->message);
-		g_error_free (error);
-	}
-	if (ret) {
-		applet->level = policy_brightness;
-	} else {
-		/* abort as the DBUS method failed */
-		g_warning ("GetBrightness failed!\n");
-	}
-
-	return ret;
-}
-
-/**
- * gpm_applet_set_brightness:
- * Return value: Success value, or zero for failure
- **/
 static gboolean
 gpm_applet_set_brightness (GpmBrightnessApplet *applet)
 {
@@ -1397,11 +1455,15 @@ gpm_brightness_applet_dbus_connect (GpmBrightnessApplet *applet)
 		}
 		dbus_g_proxy_add_signal (applet->proxy, "BrightnessChanged",
 					 G_TYPE_UINT, G_TYPE_INVALID);
+		/* Bound every later call on this proxy.  The default is 25 s, and a
+		 * single hung call blocks the panel's main loop for that long. */
+		dbus_g_proxy_set_default_timeout (applet->proxy, 2000);
 		dbus_g_proxy_connect_signal (applet->proxy, "BrightnessChanged",
 					     G_CALLBACK (brightness_changed_cb),
 					     applet, NULL);
-		/* reset, we might be starting race */
-		applet->call_worked = gpm_applet_get_brightness (applet);
+		/* reset, we might be starting race - asynchronously, see
+		 * gpm_applet_get_brightness_async() for why this must not block */
+		gpm_applet_get_brightness_async (applet);
 	}
 	return TRUE;
 }
@@ -1596,9 +1658,12 @@ gpm_brightness_applet_init (GpmBrightnessApplet *applet)
 						 (GSourceFunc) gpm_brightness_applet_poll_cb,
 						 applet);
 
-	/* coldplug */
-	applet->call_worked = gpm_applet_get_brightness (applet);
-	gpm_applet_update_popup_level (applet);
+	/* coldplug - asynchronous: at login the daemon may still be scanning
+	 * DDC buses, and a synchronous read here froze the entire panel for the
+	 * length of that scan (measured: minutes, with at-spi giving up on the
+	 * panel twice).  The proxy appears through the name watcher, the level
+	 * through the callback. */
+	gpm_applet_get_brightness_async (applet);
 
 	/* prepare */
 	mate_panel_applet_set_flags (MATE_PANEL_APPLET (applet), MATE_PANEL_APPLET_EXPAND_MINOR);
