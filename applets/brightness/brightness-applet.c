@@ -33,6 +33,10 @@
 #include <gtk/gtk.h>
 #include <glib/gi18n-lib.h>
 #include <gdk/gdkkeysyms.h>
+
+#ifdef HAVE_X11
+#include <gdk/gdkx.h>
+#endif
 #include <glib-object.h>
 #include <dbus/dbus-glib.h>
 
@@ -57,18 +61,23 @@ typedef struct{
 	gboolean popped; /* the popup is shown */
 	/* the popup and its widgets */
 	GtkWidget *popup, *slider, *btn_plus, *btn_minus;
+	GtkWidget *barrier;	/* fullscreen click-catcher behind the popup (Wayland) */
 	/* the icon and a cache for size*/
 	GdkPixbuf *icon;
 	gint icon_width, icon_height;
 	/* connection to g-p-m */
 	DBusGProxy *proxy;
 	DBusGConnection *connection;
-	guint bus_watch_id;
+	guint bus_watch_id;	/* GDBus name watcher */
+	guint poll_id;		/* presence polling fallback */
+	gboolean poll_busy;	/* an activation probe is in flight */
+	gint64 last_activation;	/* monotonic time of the last activation attempt */
 	guint level;
 	/* a cache for panel size */
 	gint size;
 	/* the slider action delaying */
 	guint slider_delay_id;
+	gboolean slider_dragging;	/* the user is holding the slider */
 } GpmBrightnessApplet;
 
 typedef struct{
@@ -127,67 +136,134 @@ static void      gpm_applet_destroy_cb            (GtkWidget *widget);
 #define GPM_BRIGHTNESS_APPLET_PERCENT_CHANGE_SCROLL 5  /* scrolling over the indicator icon */
 #define GPM_BRIGHTNESS_APPLET_PERCENT_CHANGE_PAGE 10  /* page up/down keys when the popup is open */
 
-/**
- * gpm_applet_get_brightness:
- * Return value: Success value, or zero for failure
- **/
-static gboolean
-gpm_applet_get_brightness (GpmBrightnessApplet *applet)
+static gboolean gpm_brightness_applet_dbus_connect (GpmBrightnessApplet *applet);
+static void     gpm_applet_get_brightness_async (GpmBrightnessApplet *applet);
+
+/* Asynchronous twin of a GetBrightness call, for the paths that run on the
+ * panel's main loop while the daemon may not be listening yet.
+ *
+ * dbus-glib's synchronous call waits 25 s.  The daemon spends that long - or
+ * much longer - inside ddca_init() scanning i2c buses on a monitor that answers
+ * no DDC/CI, and it does not process any D-Bus message meanwhile.  Called from
+ * the panel, a synchronous GetBrightness therefore froze the WHOLE panel: the
+ * tray appeared minutes after login, and at-spi declared the panel unresponsive
+ * twice in between.  A bounded async call cannot do that - the worst case is a
+ * level that arrives late. */
+static void
+gpm_applet_get_brightness_done_cb (GObject      *source,
+				   GAsyncResult *res,
+				   gpointer      data)
 {
-	GError  *error = NULL;
-	gboolean ret;
-	guint policy_brightness;
+	GpmBrightnessApplet *applet = data;
+	GError   *error = NULL;
+	GVariant *reply;
+	guint     level = 0;
 
-	if (applet->proxy == NULL) {
-		g_warning ("not connected\n");
-		return FALSE;
-	}
-
-	ret = dbus_g_proxy_call (applet->proxy, "GetBrightness", &error,
-				 G_TYPE_INVALID,
-				 G_TYPE_UINT, &policy_brightness,
-				 G_TYPE_INVALID);
-	if (error) {
-		g_debug ("ERROR: %s\n", error->message);
-		g_error_free (error);
-	}
-	if (ret) {
-		applet->level = policy_brightness;
+	reply = g_dbus_connection_call_finish (G_DBUS_CONNECTION (source), res, &error);
+	if (reply != NULL) {
+		g_variant_get (reply, "(u)", &level);
+		g_variant_unref (reply);
+		applet->level = level;
+		applet->call_worked = TRUE;
 	} else {
-		/* abort as the DBUS method failed */
-		g_warning ("GetBrightness failed!\n");
+		g_debug ("async GetBrightness failed: %s",
+			 error != NULL ? error->message : "unknown");
+		applet->call_worked = FALSE;
 	}
+	g_clear_error (&error);
 
-	return ret;
+	gpm_applet_update_popup_level (applet);
+	gpm_applet_draw_cb (applet);
+
+	g_object_unref (applet);
 }
 
-/**
- * gpm_applet_set_brightness:
- * Return value: Success value, or zero for failure
- **/
+static void
+gpm_applet_get_brightness_async (GpmBrightnessApplet *applet)
+{
+	GDBusConnection *bus;
+
+	bus = g_bus_get_sync (G_BUS_TYPE_SESSION, NULL, NULL);
+	if (bus == NULL)
+		return;
+
+	g_dbus_connection_call (bus,
+				GPM_DBUS_SERVICE,
+				GPM_DBUS_PATH_BACKLIGHT,
+				GPM_DBUS_INTERFACE_BACKLIGHT,
+				"GetBrightness",
+				NULL,
+				G_VARIANT_TYPE ("(u)"),
+				G_DBUS_CALL_FLAGS_NONE,
+				3000,          /* never 25 s on the panel's loop */
+				NULL,
+				gpm_applet_get_brightness_done_cb,
+				g_object_ref (applet));
+	g_object_unref (bus);
+}
+
+/* The proxy is created once at start-up, and start-up usually loses the race
+ * against the lazily activated daemon: the proxy stays NULL and every call
+ * silently does nothing while the slider keeps moving.  Retry on demand.
+ *
+ * On demand, not blindly: dbus-glib's default call timeout is 25 s and the
+ * connect is synchronous ON THE PANEL'S MAIN LOOP.  At login the daemon is
+ * still scanning its buses, so an unconditional attempt froze the whole panel -
+ * measured as four stalls in a row (~100 s) before the tray appeared at all,
+ * with at-spi giving up on the "unresponsive" panel in between.  So ask the bus
+ * first, cheaply, and only go near dbus-glib when somebody owns the name. */
+static gboolean
+gpm_applet_ensure_connected (GpmBrightnessApplet *applet)
+{
+	GDBusConnection *bus;
+	GVariant        *reply;
+	gboolean         has_owner = FALSE;
+
+	if (applet->proxy != NULL)
+		return TRUE;
+
+	bus = g_bus_get_sync (G_BUS_TYPE_SESSION, NULL, NULL);
+	if (bus == NULL)
+		return FALSE;
+
+	reply = g_dbus_connection_call_sync (bus,
+					     "org.freedesktop.DBus",
+					     "/org/freedesktop/DBus",
+					     "org.freedesktop.DBus",
+					     "NameHasOwner",
+					     g_variant_new ("(s)", GPM_DBUS_SERVICE),
+					     G_VARIANT_TYPE ("(b)"),
+					     G_DBUS_CALL_FLAGS_NONE, 500, NULL, NULL);
+	if (reply != NULL) {
+		g_variant_get (reply, "(b)", &has_owner);
+		g_variant_unref (reply);
+	}
+	g_object_unref (bus);
+
+	if (!has_owner)
+		return FALSE;
+
+	return gpm_brightness_applet_dbus_connect (applet);
+}
+
 static gboolean
 gpm_applet_set_brightness (GpmBrightnessApplet *applet)
 {
-	GError  *error = NULL;
 	gboolean ret;
 
-	if (applet->proxy == NULL) {
+	if (!gpm_applet_ensure_connected (applet)) {
 		g_warning ("not connected");
 		return FALSE;
 	}
 
-	ret = dbus_g_proxy_call (applet->proxy, "SetBrightness", &error,
-				 G_TYPE_UINT, applet->level,
-				 G_TYPE_INVALID,
-				 G_TYPE_INVALID);
-	if (error) {
-		g_debug ("ERROR: %s", error->message);
-		g_error_free (error);
-	}
-	if (!ret) {
-		/* abort as the DBUS method failed */
-		g_warning ("SetBrightness failed!");
-	}
+	/* Fire and forget: the applet can be an in-process module now, and a
+	 * synchronous call would freeze the whole panel while the daemon talks
+	 * DDC/CI to the monitor.  The resulting value comes back through
+	 * BrightnessChanged. */
+	dbus_g_proxy_call_no_reply (applet->proxy, "SetBrightness",
+				    G_TYPE_UINT, applet->level,
+				    G_TYPE_INVALID);
+	ret = TRUE;
 
 	return ret;
 }
@@ -364,6 +440,10 @@ gpm_applet_destroy_popup_cb (GpmBrightnessApplet *applet)
 		applet->popped = FALSE;
 		gpm_applet_update_tooltip (applet);
 	}
+	if (applet->barrier != NULL) {
+		gtk_widget_destroy (applet->barrier);
+		applet->barrier = NULL;
+	}
 	return TRUE;
 }
 
@@ -410,7 +490,12 @@ gpm_applet_update_popup_level (GpmBrightnessApplet *applet)
 	if (applet->popup != NULL) {
 		gtk_widget_set_sensitive (applet->btn_plus, applet->level < 100);
 		gtk_widget_set_sensitive (applet->btn_minus, applet->level > 0);
-		gtk_range_set_value (GTK_RANGE(applet->slider), (guint) applet->level);
+		/* Never move the handle while it is held: the daemon reports the
+		 * value back after every write, and with the gamma backend that
+		 * answer arrives fast enough to fight the user's drag - the
+		 * slider visibly jitters under the pointer. */
+		if (!applet->slider_dragging)
+			gtk_range_set_value (GTK_RANGE(applet->slider), (guint) applet->level);
 	}
 	gpm_applet_update_tooltip (applet);
 }
@@ -489,6 +574,23 @@ gpm_applet_slide_delayed_cb (gpointer data)
  *
  * callback for the slider
  **/
+/* GTK3 has no "is being dragged" query for a range, so track the button. */
+static gboolean
+gpm_applet_slider_press_cb (GtkWidget *w, GdkEventButton *event, GpmBrightnessApplet *applet)
+{
+	applet->slider_dragging = TRUE;
+	return FALSE;	/* let the range handle the click itself */
+}
+
+static gboolean
+gpm_applet_slider_release_cb (GtkWidget *w, GdkEventButton *event, GpmBrightnessApplet *applet)
+{
+	applet->slider_dragging = FALSE;
+	/* catch up with whatever the hardware ended up at */
+	gpm_applet_update_popup_level (applet);
+	return FALSE;
+}
+
 static gboolean
 gpm_applet_slide_cb (GtkWidget *w, GpmBrightnessApplet *applet)
 {
@@ -509,6 +611,20 @@ gpm_applet_slide_cb (GtkWidget *w, GpmBrightnessApplet *applet)
  * callback handling keyboard
  * mainly escape to unpop and arrows to change brightness
  **/
+/* Drop the button's pressed/hover look.  EVERY way of closing the popup has to
+ * call this: the panel keeps the highlight otherwise, because closing from a
+ * key press or a click on the barrier never generates a leave event for the
+ * applet button. */
+static void
+gpm_applet_reset_button (GpmBrightnessApplet *applet)
+{
+	gtk_widget_unset_state_flags (GTK_WIDGET (applet),
+				      GTK_STATE_FLAG_PRELIGHT |
+				      GTK_STATE_FLAG_ACTIVE |
+				      GTK_STATE_FLAG_SELECTED);
+	gtk_widget_queue_draw (GTK_WIDGET (applet));
+}
+
 static gboolean
 gpm_applet_key_press_cb (GtkWidget *popup, GdkEventKey *event, GpmBrightnessApplet *applet)
 {
@@ -525,6 +641,7 @@ gpm_applet_key_press_cb (GtkWidget *popup, GdkEventKey *event, GpmBrightnessAppl
 			gtk_widget_hide (applet->popup);
 			applet->popped = FALSE;
 			gpm_applet_update_tooltip (applet);
+			gpm_applet_reset_button (applet);
 			return TRUE;
 		} else {
 			return FALSE;
@@ -603,11 +720,278 @@ on_popup_button_press (GtkWidget      *widget,
 		gtk_widget_hide (applet->popup);
 		applet->popped = FALSE;
 		gpm_applet_update_tooltip (applet);
+		gpm_applet_reset_button (applet);
 		return TRUE;
 	}
 
 	return FALSE;
 }
+
+/* --- backend preferences ------------------------------------------------ */
+
+static gboolean
+gpm_applet_backend_available (const gchar *id, const gchar **reason)
+{
+	GDir *dir;
+	const gchar *name;
+	gboolean have_plain = FALSE, have_ddcci = FALSE;
+
+	if (g_strcmp0 (id, "gamma") == 0) {
+		/* Both backends are reachable from the applet: X11 drives the CRTC
+		 * ramp, Wayland goes through wlr-gamma-control.  Do NOT probe the
+		 * protocol here - a wl_display_roundtrip() from a panel callback
+		 * corrupts GDK's event queue and aborts the panel.  The daemon
+		 * decides at apply time and falls back to DDC/CI when the
+		 * compositor has no gamma control. */
+		*reason = NULL;
+		return TRUE;
+	}
+
+	if (g_strcmp0 (id, "ddc") == 0) {
+		gchar *path = g_find_program_in_path ("ddcutil");
+
+		*reason = path != NULL ? NULL :
+			_("ddcutil is not installed, or the monitor does not answer DDC/CI");
+		g_free (path);
+		return *reason == NULL;
+	}
+
+	dir = g_dir_open ("/sys/class/backlight", 0, NULL);
+	if (dir == NULL) {
+		*reason = _("no backlight device in /sys/class/backlight");
+		return FALSE;
+	}
+
+	while ((name = g_dir_read_name (dir)) != NULL) {
+		if (g_str_has_prefix (name, "ddcci"))
+			have_ddcci = TRUE;
+		else
+			have_plain = TRUE;
+	}
+	g_dir_close (dir);
+
+	if (g_strcmp0 (id, "notebook") == 0) {
+		*reason = have_plain ? NULL :
+			_("no built-in backlight: this is not a laptop");
+		return have_plain;
+	}
+
+	if (g_strcmp0 (id, "kernel") == 0) {
+		*reason = have_ddcci ? NULL :
+			_("the ddcci kernel module is not loaded, or the device was not created");
+		return have_ddcci;
+	}
+
+	*reason = NULL;
+	return TRUE;
+}
+
+static void
+gpm_applet_backend_toggled (GtkToggleButton *button, gpointer user_data)
+{
+	GSettings *settings;
+	const gchar *id;
+
+	if (!gtk_toggle_button_get_active (button))
+		return;
+
+	id = g_object_get_data (G_OBJECT (button), "backend-id");
+	if (id == NULL)
+		return;
+
+	settings = g_settings_new ("org.mate.power-manager");
+	g_settings_set_string (settings, "brightness-backend", id);
+	g_object_unref (settings);
+}
+
+static void
+gpm_applet_add_backend_row (GtkWidget *list, GtkRadioButton **group,
+			    const gchar *id, const gchar *title,
+			    const gchar *detail, const gchar *current)
+{
+	GtkWidget *row, *box, *radio, *labels, *lbl;
+	const gchar *reason = NULL;
+	gboolean available;
+	gchar *text;
+
+	available = gpm_applet_backend_available (id, &reason);
+	text = g_strdup (available ? detail : reason);
+
+	row = gtk_list_box_row_new ();
+	gtk_list_box_row_set_activatable (GTK_LIST_BOX_ROW (row), FALSE);
+	box = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 10);
+	gtk_container_set_border_width (GTK_CONTAINER (box), 8);
+	gtk_container_add (GTK_CONTAINER (row), box);
+
+	radio = gtk_radio_button_new_with_label_from_widget (*group, title);
+	gtk_widget_set_valign (radio, GTK_ALIGN_START);
+	gtk_widget_set_sensitive (radio, available);
+	g_object_set_data (G_OBJECT (radio), "backend-id", (gpointer) id);
+	gtk_box_pack_start (GTK_BOX (box), radio, FALSE, FALSE, 0);
+	if (*group == NULL)
+		*group = GTK_RADIO_BUTTON (radio);
+
+	if (g_strcmp0 (id, current) == 0)
+		gtk_toggle_button_set_active (GTK_TOGGLE_BUTTON (radio), TRUE);
+
+	g_signal_connect (radio, "toggled",
+			  G_CALLBACK (gpm_applet_backend_toggled), NULL);
+
+	labels = gtk_box_new (GTK_ORIENTATION_VERTICAL, 2);
+	lbl = gtk_label_new (text);
+	gtk_label_set_xalign (GTK_LABEL (lbl), 0.0);
+	gtk_label_set_line_wrap (GTK_LABEL (lbl), TRUE);
+	gtk_label_set_max_width_chars (GTK_LABEL (lbl), 46);
+	gtk_style_context_add_class (gtk_widget_get_style_context (lbl),
+				     "dim-label");
+	gtk_box_pack_start (GTK_BOX (labels), lbl, FALSE, FALSE, 0);
+	gtk_box_pack_start (GTK_BOX (box), labels, TRUE, TRUE, 0);
+
+	gtk_list_box_insert (GTK_LIST_BOX (list), row, -1);
+	g_free (text);
+}
+
+static void
+gpm_applet_show_preferences (GtkWidget *widget, GpmBrightnessApplet *applet)
+{
+	GtkWidget *dialog, *content, *list, *lbl, *box;
+	GtkRadioButton *group = NULL;
+	GSettings *settings;
+	gchar *current;
+
+	/* The fullscreen barrier behind the popup swallows every click while it is
+	 * mapped, including clicks on this dialog.  Tear the popup down first. */
+	if (applet->popup != NULL)
+		gtk_widget_hide (applet->popup);
+	if (applet->barrier != NULL)
+		gtk_widget_hide (applet->barrier);
+	applet->popped = FALSE;
+	gpm_applet_reset_button (applet);
+
+	settings = g_settings_new ("org.mate.power-manager");
+	current = g_settings_get_string (settings, "brightness-backend");
+
+	/* Not modal: a modal grab blocks the panel's own menu while the dialog is
+	 * up, which reads as "the desktop froze".  Transient to the panel toplevel
+	 * so the compositor keeps it above the panel and places it itself. */
+	dialog = gtk_dialog_new_with_buttons (_("Brightness settings"), NULL,
+					      0,
+					      _("Close"), GTK_RESPONSE_CLOSE,
+					      NULL);
+	gtk_window_set_type_hint (GTK_WINDOW (dialog), GDK_WINDOW_TYPE_HINT_UTILITY);
+	{
+		GtkWidget *toplevel = gtk_widget_get_toplevel (GTK_WIDGET (applet));
+
+		if (GTK_IS_WINDOW (toplevel))
+			gtk_window_set_transient_for (GTK_WINDOW (dialog),
+						      GTK_WINDOW (toplevel));
+	}
+	gtk_window_set_position (GTK_WINDOW (dialog), GTK_WIN_POS_CENTER);
+	gtk_window_set_default_size (GTK_WINDOW (dialog), 440, -1);
+	gtk_window_set_resizable (GTK_WINDOW (dialog), FALSE);
+
+	content = gtk_dialog_get_content_area (GTK_DIALOG (dialog));
+	box = gtk_box_new (GTK_ORIENTATION_VERTICAL, 10);
+	gtk_container_set_border_width (GTK_CONTAINER (box), 12);
+	gtk_box_pack_start (GTK_BOX (content), box, TRUE, TRUE, 0);
+
+	lbl = gtk_label_new (_("How should screen brightness be controlled?"));
+	gtk_label_set_xalign (GTK_LABEL (lbl), 0.0);
+	gtk_widget_set_margin_bottom (lbl, 4);
+	gtk_box_pack_start (GTK_BOX (box), lbl, FALSE, FALSE, 0);
+
+	list = gtk_list_box_new ();
+	gtk_list_box_set_selection_mode (GTK_LIST_BOX (list), GTK_SELECTION_NONE);
+	gtk_box_pack_start (GTK_BOX (box), list, TRUE, TRUE, 0);
+
+	gpm_applet_add_backend_row (list, &group, "auto",
+		_("Automatic"), _("Pick the best available method"), current);
+	gpm_applet_add_backend_row (list, &group, "notebook",
+		_("Laptop panel"), _("Backlight through /sys/class/backlight"), current);
+	gpm_applet_add_backend_row (list, &group, "kernel",
+		_("Monitor, kernel driver (ddcci)"),
+		_("Reliable DDC/CI handled by the kernel"), current);
+	gpm_applet_add_backend_row (list, &group, "ddc",
+		_("Monitor, DDC/CI (libddcutil)"),
+		_("Talks to the monitor directly from userspace"), current);
+	gpm_applet_add_backend_row (list, &group, "gamma",
+		_("Software dimming (gamma)"),
+		_("Darkens the picture, not the backlight. Always available"), current);
+
+	gtk_widget_show_all (dialog);
+	/* NOT gtk_dialog_run(): it spins its own recursive main loop with a modal
+	 * grab, which freezes the panel menu and breaks window dragging for the
+	 * whole session while the dialog is open. */
+	g_signal_connect_swapped (dialog, "response",
+				  G_CALLBACK (gtk_widget_destroy), dialog);
+
+	g_free (current);
+	g_object_unref (settings);
+}
+
+
+#ifdef HAVE_WAYLAND
+/**
+ * gpm_applet_barrier_press_cb:
+ *
+ * A layer-shell popup has no grab: without this fullscreen transparent
+ * surface a click on the desktop or the menu would go to that window and the
+ * popup would stay open forever.  The barrier sits in the same layer, mapped
+ * before the popup, so the compositor stacks the popup above it and the slider
+ * still receives its own pointer events (no grab is involved at all).
+ **/
+static gboolean
+gpm_applet_barrier_press_cb (GtkWidget *widget, GdkEventButton *event, GpmBrightnessApplet *applet)
+{
+	if (applet->popup != NULL)
+		gtk_widget_hide (applet->popup);
+	gtk_widget_hide (widget);
+	applet->popped = FALSE;
+	gpm_applet_update_tooltip (applet);
+	gpm_applet_reset_button (applet);
+	return TRUE;
+}
+
+/**
+ * gpm_applet_create_barrier:
+ *
+ * Transparent fullscreen layer-shell surface that catches clicks outside the
+ * popup.  Input hit-testing uses the surface, not pixel alpha, so an
+ * app-paintable window with a transparent background still receives clicks.
+ **/
+static void
+gpm_applet_create_barrier (GpmBrightnessApplet *applet)
+{
+	GtkCssProvider *css;
+
+	if (applet->barrier != NULL)
+		return;
+
+	applet->barrier = gtk_window_new (GTK_WINDOW_TOPLEVEL);
+	gtk_widget_set_app_paintable (applet->barrier, TRUE);
+	gtk_window_set_decorated (GTK_WINDOW (applet->barrier), FALSE);
+	gtk_window_set_resizable (GTK_WINDOW (applet->barrier), FALSE);
+	gtk_layer_init_for_window (GTK_WINDOW (applet->barrier));
+	gtk_layer_set_layer (GTK_WINDOW (applet->barrier), GTK_LAYER_SHELL_LAYER_TOP);
+	gtk_layer_set_namespace (GTK_WINDOW (applet->barrier), "mate-panel-brightness-barrier");
+	gtk_layer_set_anchor (GTK_WINDOW (applet->barrier), GTK_LAYER_SHELL_EDGE_TOP, TRUE);
+	gtk_layer_set_anchor (GTK_WINDOW (applet->barrier), GTK_LAYER_SHELL_EDGE_BOTTOM, TRUE);
+	gtk_layer_set_anchor (GTK_WINDOW (applet->barrier), GTK_LAYER_SHELL_EDGE_LEFT, TRUE);
+	gtk_layer_set_anchor (GTK_WINDOW (applet->barrier), GTK_LAYER_SHELL_EDGE_RIGHT, TRUE);
+	gtk_layer_set_keyboard_mode (GTK_WINDOW (applet->barrier), GTK_LAYER_SHELL_KEYBOARD_MODE_NONE);
+
+	css = gtk_css_provider_new ();
+	gtk_css_provider_load_from_data (css, "window { background-color: transparent; }", -1, NULL);
+	gtk_style_context_add_provider (gtk_widget_get_style_context (applet->barrier),
+					GTK_STYLE_PROVIDER (css),
+					GTK_STYLE_PROVIDER_PRIORITY_APPLICATION);
+	g_object_unref (css);
+
+	gtk_widget_add_events (applet->barrier, GDK_BUTTON_PRESS_MASK);
+	g_signal_connect (G_OBJECT (applet->barrier), "button-press-event",
+			  G_CALLBACK (gpm_applet_barrier_press_cb), applet);
+}
+#endif
 
 /**
  * gpm_applet_create_popup:
@@ -639,6 +1023,10 @@ gpm_applet_create_popup (GpmBrightnessApplet *applet)
 	gtk_scale_set_draw_value (GTK_SCALE(applet->slider), FALSE);
 	gtk_range_set_value (GTK_RANGE(applet->slider), applet->level);
 	g_signal_connect (G_OBJECT(applet->slider), "value-changed", G_CALLBACK(gpm_applet_slide_cb), applet);
+	g_signal_connect (G_OBJECT(applet->slider), "button-press-event",
+			  G_CALLBACK(gpm_applet_slider_press_cb), applet);
+	g_signal_connect (G_OBJECT(applet->slider), "button-release-event",
+			  G_CALLBACK(gpm_applet_slider_release_cb), applet);
 
 	/* minus button */
 	applet->btn_minus = gtk_button_new_with_label ("\342\210\222"); /* U+2212 MINUS SIGN */
@@ -661,6 +1049,22 @@ gpm_applet_create_popup (GpmBrightnessApplet *applet)
 	gtk_box_pack_start (GTK_BOX(box), applet->btn_plus, FALSE, FALSE, 0);
 	gtk_box_pack_start (GTK_BOX(box), applet->slider, TRUE, TRUE, 0);
 	gtk_box_pack_start (GTK_BOX(box), applet->btn_minus, FALSE, FALSE, 0);
+
+	/* settings button: backend selection lives behind it */
+	{
+		GtkWidget *btn_prefs, *img;
+
+		btn_prefs = gtk_button_new ();
+		img = gtk_image_new_from_icon_name ("preferences-system",
+						    GTK_ICON_SIZE_MENU);
+		gtk_button_set_image (GTK_BUTTON (btn_prefs), img);
+		gtk_button_set_relief (GTK_BUTTON (btn_prefs), GTK_RELIEF_NONE);
+		gtk_widget_set_can_focus (btn_prefs, FALSE);
+		gtk_widget_set_tooltip_text (btn_prefs, _("Brightness settings"));
+		g_signal_connect (btn_prefs, "clicked",
+				  G_CALLBACK (gpm_applet_show_preferences), applet);
+		gtk_box_pack_start (GTK_BOX (box), btn_prefs, FALSE, FALSE, 0);
+	}
 
 	/* frame */
 	frame = gtk_frame_new (NULL);
@@ -712,8 +1116,12 @@ gpm_applet_popup_cb (GpmBrightnessApplet *applet, GdkEventButton *event)
 	/* if yet popped, release focus and hide */
 	if (applet->popped) {
 		gtk_widget_hide (applet->popup);
+		if (applet->barrier != NULL)
+			gtk_widget_hide (applet->barrier);
 		applet->popped = FALSE;
 		gpm_applet_update_tooltip (applet);
+		gtk_widget_unset_state_flags (GTK_WIDGET (applet), GTK_STATE_FLAG_PRELIGHT);
+		gtk_widget_queue_draw (GTK_WIDGET (applet));
 		return TRUE;
 	}
 
@@ -799,6 +1207,16 @@ gpm_applet_popup_cb (GpmBrightnessApplet *applet, GdkEventButton *event)
 	}
 
 #endif /* HAVE_WAYLAND */
+
+#ifdef HAVE_WAYLAND
+	/* The barrier must be mapped BEFORE the popup so the compositor stacks the
+	 * popup above it in the same layer; otherwise the barrier eats its clicks. */
+	if (gdk_display_get_default () != NULL &&
+	    GDK_IS_WAYLAND_DISPLAY (gdk_display_get_default ())) {
+		gpm_applet_create_barrier (applet);
+		gtk_widget_show (applet->barrier);
+	}
+#endif
 
 	gtk_widget_show_all (applet->popup);
 
@@ -962,6 +1380,10 @@ gpm_applet_destroy_cb (GtkWidget *widget)
 		g_source_remove (applet->slider_delay_id);
 		applet->slider_delay_id = 0;
 	}
+	if (applet->poll_id != 0) {
+		g_source_remove (applet->poll_id);
+		applet->poll_id = 0;
+	}
 
 	g_bus_unwatch_name (applet->bus_watch_id);
 	if (applet->icon != NULL)
@@ -985,6 +1407,20 @@ brightness_changed_cb (DBusGProxy          *proxy,
 {
 	g_debug ("BrightnessChanged detected: %u\n", brightness);
 	applet->level = brightness;
+
+	/* Switching the backend resets the level in the daemon.  Without this the
+	 * popup keeps the handle where the user left it and shows a value that is
+	 * no longer applied.  Block the value-changed handler while syncing, so
+	 * the update does not bounce back to the daemon as a new write. */
+	if (applet->popup != NULL && applet->slider != NULL) {
+		g_signal_handlers_block_by_func (applet->slider,
+						 G_CALLBACK (gpm_applet_slide_cb),
+						 applet);
+		gpm_applet_update_popup_level (applet);
+		g_signal_handlers_unblock_by_func (applet->slider,
+						   G_CALLBACK (gpm_applet_slide_cb),
+						   applet);
+	}
 }
 
 /**
@@ -1022,11 +1458,15 @@ gpm_brightness_applet_dbus_connect (GpmBrightnessApplet *applet)
 		}
 		dbus_g_proxy_add_signal (applet->proxy, "BrightnessChanged",
 					 G_TYPE_UINT, G_TYPE_INVALID);
+		/* Bound every later call on this proxy.  The default is 25 s, and a
+		 * single hung call blocks the panel's main loop for that long. */
+		dbus_g_proxy_set_default_timeout (applet->proxy, 2000);
 		dbus_g_proxy_connect_signal (applet->proxy, "BrightnessChanged",
 					     G_CALLBACK (brightness_changed_cb),
 					     applet, NULL);
-		/* reset, we might be starting race */
-		applet->call_worked = gpm_applet_get_brightness (applet);
+		/* reset, we might be starting race - asynchronously, see
+		 * gpm_applet_get_brightness_async() for why this must not block */
+		gpm_applet_get_brightness_async (applet);
 	}
 	return TRUE;
 }
@@ -1042,6 +1482,120 @@ gpm_brightness_applet_dbus_disconnect (GpmBrightnessApplet *applet)
 		g_object_unref (applet->proxy);
 		applet->proxy = NULL;
 	}
+	return TRUE;
+}
+
+/**
+ * gpm_brightness_applet_poll_cb:
+ *
+ * The name watcher is event driven and should be enough, but it can miss the
+ * transition when the daemon is started by D-Bus activation right after the
+ * applet.  Poll every couple of seconds as a fallback, and use a real call so
+ * the poll also ACTIVATES the service - see the comment inside.
+ **/
+static void
+gpm_brightness_applet_poll_done_cb (GObject *source_object, GAsyncResult *res,
+				    gpointer data)
+{
+	GpmBrightnessApplet *applet = data;
+	GVariant *reply;
+	gboolean has_owner;
+
+	applet->poll_busy = FALSE;
+
+	reply = g_dbus_connection_call_finish (G_DBUS_CONNECTION (source_object), res, NULL);
+	has_owner = (reply != NULL);
+	if (reply != NULL)
+		g_variant_unref (reply);
+
+	if (has_owner && applet->proxy == NULL) {
+		gpm_brightness_applet_dbus_connect (applet);
+		gpm_applet_update_tooltip (applet);
+		gpm_applet_draw_cb (applet);
+	} else if (!has_owner && applet->proxy != NULL) {
+		gpm_brightness_applet_dbus_disconnect (applet);
+		gpm_applet_update_tooltip (applet);
+		gpm_applet_draw_cb (applet);
+	}
+
+	g_object_unref (applet);
+}
+
+static gboolean
+gpm_brightness_applet_poll_cb (GpmBrightnessApplet *applet)
+{
+	GDBusConnection *bus;
+	GVariant *reply;
+	gboolean has_owner = FALSE;
+
+	/* Nothing to do while the daemon is connected: the name watcher reports
+	 * its disappearance and clears the proxy.  Polling with a real call every
+	 * tick would otherwise cost a full ramp read in the daemon every 2 s on
+	 * X11 (measured ~30 ms), for nothing. */
+	if (applet->proxy != NULL)
+		return TRUE;
+
+	if (applet->poll_busy)
+		return TRUE;
+
+	bus = g_bus_get_sync (G_BUS_TYPE_SESSION, NULL, NULL);
+	if (bus == NULL)
+		return TRUE;
+
+	/* Cheap question first: does anybody own the name? */
+	reply = g_dbus_connection_call_sync (bus,
+					     "org.freedesktop.DBus",
+					     "/org/freedesktop/DBus",
+					     "org.freedesktop.DBus",
+					     "NameHasOwner",
+					     g_variant_new ("(s)", GPM_DBUS_SERVICE),
+					     G_VARIANT_TYPE ("(b)"),
+					     G_DBUS_CALL_FLAGS_NONE, 500, NULL, NULL);
+	if (reply != NULL) {
+		g_variant_get (reply, "(b)", &has_owner);
+		g_variant_unref (reply);
+	}
+
+	if (has_owner) {
+		g_object_unref (bus);
+		gpm_brightness_applet_dbus_connect (applet);
+		gpm_applet_update_tooltip (applet);
+		gpm_applet_draw_cb (applet);
+		return TRUE;
+	}
+
+	/* Nobody owns it.  Activate through a real call, but not on every tick:
+	 * when the daemon cannot start at all (no DISPLAY in the bus environment,
+	 * for one) this would spawn a dying process every two seconds. */
+	if (g_get_monotonic_time () - applet->last_activation <
+	    30 * G_USEC_PER_SEC) {
+		g_object_unref (bus);
+		return TRUE;
+	}
+	applet->last_activation = g_get_monotonic_time ();
+	applet->poll_busy = TRUE;
+
+	/* A REAL call to the service, not NameHasOwner: the session bus activates
+	 * org.mate.PowerManager on the first call, and that is the only thing that
+	 * starts the daemon in a session running no XDG autostart - the Wayland
+	 * session has no mate-session, so nothing else ever brings it up and the
+	 * applet sat there with the red "no daemon" icon.  Asynchronous on
+	 * purpose: activation waits for the service to appear, and that takes
+	 * seconds while libddcutil scans its buses. */
+	g_dbus_connection_call (bus,
+				GPM_DBUS_SERVICE,
+				GPM_DBUS_PATH_BACKLIGHT,
+				GPM_DBUS_INTERFACE_BACKLIGHT,
+				"GetBrightness",
+				NULL,
+				G_VARIANT_TYPE ("(u)"),
+				G_DBUS_CALL_FLAGS_NONE,
+				20000,
+				NULL,
+				gpm_brightness_applet_poll_done_cb,
+				g_object_ref (applet));
+	g_object_unref (bus);
+
 	return TRUE;
 }
 
@@ -1102,9 +1656,17 @@ gpm_brightness_applet_init (GpmBrightnessApplet *applet)
 				  (GBusNameVanishedCallback) gpm_brightness_applet_name_vanished_cb,
 				  applet, NULL);
 
-	/* coldplug */
-	applet->call_worked = gpm_applet_get_brightness (applet);
-	gpm_applet_update_popup_level (applet);
+	/* cheap presence fallback, see gpm_brightness_applet_poll_cb() */
+	applet->poll_id = g_timeout_add_seconds (2,
+						 (GSourceFunc) gpm_brightness_applet_poll_cb,
+						 applet);
+
+	/* coldplug - asynchronous: at login the daemon may still be scanning
+	 * DDC buses, and a synchronous read here froze the entire panel for the
+	 * length of that scan (measured: minutes, with at-spi giving up on the
+	 * panel twice).  The proxy appears through the name watcher, the level
+	 * through the callback. */
+	gpm_applet_get_brightness_async (applet);
 
 	/* prepare */
 	mate_panel_applet_set_flags (MATE_PANEL_APPLET (applet), MATE_PANEL_APPLET_EXPAND_MINOR);
@@ -1161,6 +1723,9 @@ gpm_applet_cb (MatePanelApplet *_applet, const gchar *iid, gpointer data)
 	GtkActionGroup *action_group;
 
 	static const GtkActionEntry menu_actions [] = {
+		{ "Settings", "preferences-system", N_("_Settings"),
+		  NULL, NULL,
+		  G_CALLBACK (gpm_applet_show_preferences) },
 		{ "About", "help-about", N_("_About"),
 		  NULL, NULL,
 		  G_CALLBACK (gpm_applet_dialog_about_cb) },

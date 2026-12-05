@@ -2,8 +2,10 @@ po_dir = join_paths(meson.source_root(), 'po')
 
 source_files = files(
   'gpm-common.c',
-  'brightness-applet.c'
+  'brightness-applet.c',
 )
+
+
 
 cflags = [
   '-DMATELOCALEDIR="@0@"'.format(matelocaledir),

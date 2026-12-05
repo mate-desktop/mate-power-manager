@@ -3,17 +3,25 @@ AUTOMAKE_OPTIONS = 1.7
 
 NULL =
 
+if HAVE_WAYLAND
+WAYLAND_LIBS_SHARED = $(WAYLAND_CLIENT_LIBS)
+else
+WAYLAND_LIBS_SHARED =
+endif
+
 EXTRA_DIST =						\
 	org.mate.PowerManager.xml			\
 	org.mate.PowerManager.Backlight.xml		\
 	org.mate.PowerManager.KbdBacklight.xml		\
 	gpm-marshal.list				\
 	wlr-output-power-management-unstable-v1.xml	\
+	wlr-gamma-control-unstable-v1.xml		\
 	$(NULL)
 
 WAYLAND_PROTOCOLS_DATADIR = @WAYLAND_PROTOCOLS_DATADIR@
 EXT_IDLE_NOTIFY_XML = $(WAYLAND_PROTOCOLS_DATADIR)/staging/ext-idle-notify/ext-idle-notify-v1.xml
 WLR_OUTPUT_POWER_XML = $(srcdir)/wlr-output-power-management-unstable-v1.xml
+WLR_GAMMA_XML = $(srcdir)/wlr-gamma-control-unstable-v1.xml
 
 AM_CPPFLAGS =						\
 	$(GLIB_CFLAGS)					\
@@ -23,6 +31,7 @@ AM_CPPFLAGS =						\
 	$(MATE_DESKTOP_CFLAGS)			\
 	$(KEYRING_CFLAGS)				\
 	$(X11_CFLAGS)					\
+	$(DDCUTIL_CFLAGS)				\
 	$(LIBNOTIFY_CFLAGS)				\
 	$(CANBERRA_CFLAGS)				\
 	$(GSTREAMER_CFLAGS)				\
@@ -89,12 +98,15 @@ libgpmshared_a_SOURCES =				\
 	gpm-marshal.h					\
 	gpm-marshal.c					\
 	gpm-upower.c					\
-	gpm-upower.h
+	gpm-upower.h					\
+	gpm-gamma-wayland.c				\
+	gpm-gamma-wayland.h
 
 if HAVE_WAYLAND
 nodist_libgpmshared_a_SOURCES =				\
 	ext-idle-notify-v1-protocol.c			\
 	wlr-output-power-management-unstable-v1-protocol.c	\
+	wlr-gamma-control-unstable-v1-protocol.c		\
 	$(NULL)
 endif
 
@@ -131,9 +143,11 @@ mate_power_statistics_LDADD =				\
 	libgpmshared.a					\
 	$(GLIB_LIBS)					\
 	$(X11_LIBS)					\
+	$(DDCUTIL_LIBS)					\
 	$(UPOWER_LIBS)					\
 	$(CAIRO_LIBS)					\
 	$(DBUS_LIBS)					\
+	$(WAYLAND_LIBS_SHARED)				\
 	-lm
 
 mate_power_statistics_CFLAGS =				\
@@ -158,10 +172,12 @@ mate_power_preferences_LDADD =				\
 	libgpmshared.a					\
 	$(GLIB_LIBS)					\
 	$(X11_LIBS)					\
+	$(DDCUTIL_LIBS)					\
 	$(CAIRO_LIBS)					\
 	$(DBUS_LIBS)					\
 	$(GPM_EXTRA_LIBS)				\
 	$(UPOWER_LIBS)					\
+	$(WAYLAND_LIBS_SHARED)				\
 	-lm
 
 mate_power_preferences_CFLAGS =				\
@@ -217,6 +233,7 @@ mate_power_manager_LDADD =				\
 	libgpmshared.a					\
 	$(GLIB_LIBS)					\
 	$(X11_LIBS)					\
+	$(DDCUTIL_LIBS)					\
 	$(GSTREAMER_LIBS)				\
 	$(CAIRO_LIBS)					\
 	$(MATE_DESKTOP_LIBS)			\
@@ -224,6 +241,7 @@ mate_power_manager_LDADD =				\
 	$(KEYRING_LIBS)					\
 	$(DBUS_LIBS)					\
 	$(X11_LIBS)					\
+	$(DDCUTIL_LIBS)					\
 	$(CANBERRA_LIBS)				\
 	$(LIBNOTIFY_LIBS)				\
 	$(GPM_EXTRA_LIBS)				\
@@ -289,6 +307,7 @@ mate_power_self_test_SOURCES =				\
 mate_power_self_test_LDADD =				\
 	$(GLIB_LIBS)					\
 	$(X11_LIBS)					\
+	$(DDCUTIL_LIBS)					\
 	$(CAIRO_LIBS)					\
 	$(MATE_DESKTOP_LIBS)			\
 	$(LIBSECRET_LIBS)					\
@@ -297,6 +316,7 @@ mate_power_self_test_LDADD =				\
 	$(UPOWER_LIBS)					\
 	$(DBUS_LIBS)					\
 	$(X11_LIBS)					\
+	$(DDCUTIL_LIBS)					\
 	$(LIBNOTIFY_LIBS)				\
 	$(GPM_EXTRA_LIBS)				\
 	-lm
@@ -322,6 +342,8 @@ BUILT_SOURCES +=					\
 	ext-idle-notify-v1-protocol.c			\
 	wlr-output-power-management-unstable-v1-client.h	\
 	wlr-output-power-management-unstable-v1-protocol.c	\
+	wlr-gamma-control-unstable-v1-client.h		\
+	wlr-gamma-control-unstable-v1-protocol.c		\
 	$(NULL)
 endif
 
@@ -335,6 +357,12 @@ wlr-output-power-management-unstable-v1-client.h: $(WLR_OUTPUT_POWER_XML)
 	$(AM_V_GEN)$(WAYLAND_SCANNER) client-header < $< > $@
 
 wlr-output-power-management-unstable-v1-protocol.c: $(WLR_OUTPUT_POWER_XML)
+	$(AM_V_GEN)$(WAYLAND_SCANNER) private-code < $< > $@
+
+wlr-gamma-control-unstable-v1-client.h: $(WLR_GAMMA_XML)
+	$(AM_V_GEN)$(WAYLAND_SCANNER) client-header < $< > $@
+
+wlr-gamma-control-unstable-v1-protocol.c: $(WLR_GAMMA_XML)
 	$(AM_V_GEN)$(WAYLAND_SCANNER) private-code < $< > $@
 
 gpm-marshal.c: gpm-marshal.list
