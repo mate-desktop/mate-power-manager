@@ -10,6 +10,7 @@
     <signal name="BrightnessChanged">
       <arg type="u" name="percentage_brightness" direction="out"/>
     </signal>
+    <property name="MonitorReachable" type="b" access="read"/>
   </interface>
 </node>
 

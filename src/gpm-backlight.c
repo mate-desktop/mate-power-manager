@@ -70,11 +70,21 @@ struct GpmBacklightPrivate
 	GTimer			*idle_timer;
 	guint			 idle_dim_timeout;
 	guint			 master_percentage;
+	/* The hardware value our last write produced.  The daemon's own write
+	 * comes back as a GpmBrightness::brightness-changed report; that is an
+	 * echo, not a user change, and must not be adopted as the new master. */
+	guint			 own_hw_percentage;
+	gboolean		 own_hw_valid;
 };
 
 enum {
 	BRIGHTNESS_CHANGED,
 	LAST_SIGNAL
+};
+
+enum {
+	BACKLIGHT_PROP_0,
+	BACKLIGHT_PROP_MONITOR_REACHABLE
 };
 
 static guint signals [LAST_SIGNAL] = { 0 };
@@ -92,6 +102,52 @@ gpm_backlight_error_quark (void)
 	if (!quark)
 		quark = g_quark_from_static_string ("gpm_backlight_error");
 	return quark;
+}
+
+static void brightness_changed_cb (GpmBrightness *brightness,
+				   guint percentage,
+				   GpmBacklight *backlight);
+
+/**
+ * gpm_backlight_brightness_write:
+ *
+ * Writes the hardware on behalf of the daemon (policy, idle dim, D-Bus
+ * request) and remembers the value the write actually produced.
+ *
+ * GpmBrightness::brightness-changed is emitted from inside the write (and
+ * again later from the RandR property notify), and brightness_changed_cb()
+ * takes that report for a user change: it stores it as master_percentage.
+ * With the policy that is a ratchet - master is scaled by the battery
+ * reduction (50% by default) and the idle dim (30%), so adopting the dimmed
+ * hardware value as the master makes each idle cycle dim from the already
+ * dimmed level (100 -> 15 -> 8 -> 1 in about a minute on a laptop on
+ * battery), and undimming cannot bring it back.  Keep our own echo out of
+ * that path: block the handler for the synchronous report and remember the
+ * read-back so the later RandR report is recognised as ours too.
+ **/
+static gboolean
+gpm_backlight_brightness_write (GpmBacklight *backlight, guint percentage, gboolean *hw_changed)
+{
+	gboolean ret;
+
+	g_signal_handlers_block_by_func (backlight->priv->brightness,
+					 brightness_changed_cb, backlight);
+	ret = gpm_brightness_set (backlight->priv->brightness, percentage, hw_changed);
+	g_signal_handlers_unblock_by_func (backlight->priv->brightness,
+					   brightness_changed_cb, backlight);
+
+	if (ret) {
+		guint hw = percentage;
+
+		if (gpm_brightness_get (backlight->priv->brightness, &hw)) {
+			backlight->priv->own_hw_percentage = hw;
+			backlight->priv->own_hw_valid = TRUE;
+		} else {
+			backlight->priv->own_hw_valid = FALSE;
+		}
+	}
+
+	return ret;
 }
 
 /**
@@ -150,7 +206,7 @@ gpm_backlight_set_brightness (GpmBacklight *backlight, guint percentage, GError 
 	backlight->priv->master_percentage = percentage;
 
 	/* sets the current policy brightness */
-	ret = gpm_brightness_set (backlight->priv->brightness, percentage, &hw_changed);
+	ret = gpm_backlight_brightness_write (backlight, percentage, &hw_changed);
 	if (!ret) {
 		g_set_error_literal (error, gpm_backlight_error_quark (),
 				      GPM_BACKLIGHT_ERROR_GENERAL,
@@ -282,6 +338,18 @@ gpm_backlight_brightness_evaluate_and_set (GpmBacklight *backlight, gboolean int
 		return FALSE;
 	}
 
+	/* An external monitor keeps its own brightness, and the policy must not
+	 * push a stored value onto it.  Measured: the stored default is 100 and
+	 * the daemon applied it whenever it started or changed power state, so a
+	 * panel that had been set to 40 by hand came back at 100 after every
+	 * power cycle - and, while the value was still being read, the same path
+	 * wrote 0 and turned the screen black.  Only an explicit request (the
+	 * applet, the keys, D-Bus) may change the monitor. */
+	if (gpm_brightness_uses_ddc (backlight->priv->brightness)) {
+		g_debug ("DDC/CI: the policy does not write to an external monitor");
+		return FALSE;
+	}
+
 	/* get the last set brightness */
 	brightness = backlight->priv->master_percentage / 100.0f;
 	g_debug ("1. main brightness %f", brightness);
@@ -345,7 +413,7 @@ gpm_backlight_brightness_evaluate_and_set (GpmBacklight *backlight, gboolean int
 		gpm_backlight_dialog_show (backlight);
 	}
 
-	ret = gpm_brightness_set (backlight->priv->brightness, value, &hw_changed);
+	ret = gpm_backlight_brightness_write (backlight, value, &hw_changed);
 	/* we emit a signal for the brightness applet */
 	if (ret && hw_changed) {
 		g_debug ("emitting brightness-changed : %u", value);
@@ -662,12 +730,59 @@ idle_changed_cb (GpmIdle *idle, GpmIdleMode mode, GpmBacklight *backlight)
 static void
 brightness_changed_cb (GpmBrightness *brightness, guint percentage, GpmBacklight *backlight)
 {
+	if (backlight->priv->own_hw_valid &&
+	    percentage == backlight->priv->own_hw_percentage) {
+		/* Our own write, read back (the kernel backlight keeps the
+		 * quantised value, DDC answers from the cache): tell the applet
+		 * what the hardware has, but leave the master alone. */
+		g_debug ("emitting brightness-changed : %u (own write)", percentage);
+		g_signal_emit (backlight, signals [BRIGHTNESS_CHANGED], 0, percentage);
+		return;
+	}
+
+	/* a real change from outside (another tool, the monitor's own buttons) */
+	backlight->priv->own_hw_valid = FALSE;
+
 	/* save the new percentage */
 	backlight->priv->master_percentage = percentage;
 
 	/* we emit a signal for the brightness applet */
 	g_debug ("emitting brightness-changed : %u", percentage);
 	g_signal_emit (backlight, signals [BRIGHTNESS_CHANGED], 0, percentage);
+}
+
+/**
+ * monitor_reachable_notify_cb:
+ *
+ * Forwards the state the DDC worker tracks on GpmBrightness to this object,
+ * which is the one registered on D-Bus, so a client watching
+ * org.mate.PowerManager.Backlight sees PropertiesChanged.
+ **/
+static void
+monitor_reachable_notify_cb (GpmBrightness *brightness,
+			     GParamSpec    *pspec,
+			     GpmBacklight  *backlight)
+{
+	g_object_notify (G_OBJECT (backlight), "monitor_reachable");
+}
+
+static void
+gpm_backlight_get_property (GObject    *object,
+			    guint       prop_id,
+			    GValue     *value,
+			    GParamSpec *pspec)
+{
+	GpmBacklight *backlight = GPM_BACKLIGHT (object);
+
+	switch (prop_id) {
+	case BACKLIGHT_PROP_MONITOR_REACHABLE:
+		g_value_set_boolean (value,
+			gpm_brightness_get_monitor_reachable (backlight->priv->brightness));
+		break;
+	default:
+		G_OBJECT_WARN_INVALID_PROPERTY_ID (object, prop_id, pspec);
+		break;
+	}
 }
 
 /**
@@ -726,6 +841,22 @@ gpm_backlight_class_init (GpmBacklightClass *klass)
 {
 	GObjectClass *object_class = G_OBJECT_CLASS (klass);
 	object_class->finalize	   = gpm_backlight_finalize;
+	object_class->get_property = gpm_backlight_get_property;
+
+	/* Exported on D-Bus as org.mate.PowerManager.Backlight.MonitorReachable:
+	 * the applet has no other way to learn that the panel stopped answering,
+	 * and without it the slider shows a cached value that is not real.
+	 *
+	 * The name is the underscore form because that is what dbus-binding-tool
+	 * looks up for the XML property MonitorReachable, and it cannot carry
+	 * G_PARAM_STATIC_STRINGS: GLib asserts on a non-canonical static name. */
+	g_object_class_install_property (object_class,
+		BACKLIGHT_PROP_MONITOR_REACHABLE,
+		g_param_spec_boolean ("monitor_reachable",
+				      "MonitorReachable",
+				      "Whether the monitor still answers DDC/CI",
+				      TRUE,
+				      G_PARAM_READABLE));
 
 	signals [BRIGHTNESS_CHANGED] =
 		g_signal_new ("brightness-changed",
@@ -757,6 +888,9 @@ gpm_backlight_init (GpmBacklight *backlight)
 	backlight->priv->brightness = gpm_brightness_new ();
 	g_signal_connect (backlight->priv->brightness, "brightness-changed",
 			  G_CALLBACK (brightness_changed_cb), backlight);
+	g_signal_connect (backlight->priv->brightness,
+			  "notify::monitor-reachable",
+			  G_CALLBACK (monitor_reachable_notify_cb), backlight);
 
 	/* we use up_client for the ac-adapter-changed signal */
 	backlight->priv->client = up_client_new ();

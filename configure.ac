@@ -110,6 +110,48 @@ PKG_CHECK_MODULES(X11, [
  x11 xext xproto >= $XPROTO_REQUIRED])
 AC_DEFINE([HAVE_X11], 1, [Define if X11 support is available])
 
+# DDC/CI: real monitor brightness on desktops, where there is no backlight
+# property.  Optional - without libddcutil the gamma ramp is used instead.
+AC_ARG_ENABLE(ddcutil,
+	AS_HELP_STRING([--disable-ddcutil],
+		[disable DDC/CI monitor brightness (libddcutil)]),
+	[], [enable_ddcutil=auto])
+
+AS_IF([test "x$enable_ddcutil" != "xno"], [
+PKG_CHECK_MODULES(DDCUTIL, [ddcutil >= 2.0.0], [
+	AC_DEFINE([HAVE_DDCUTIL], 1, [Define if DDC/CI support is available])
+	have_ddcutil=yes
+	dnl ddca_set_non_table_vcp_value2() - the call that skips the read-back -
+	dnl only exists since libddcutil 2.2.6.  With an older library use the
+	dnl deprecated call and switch verification off instead; both are
+	dnl equivalent, since a setting of the VCP value is all this driver can do.
+	save_CFLAGS="$CFLAGS"
+	save_LIBS="$LIBS"
+	CFLAGS="$CFLAGS $DDCUTIL_CFLAGS"
+	LIBS="$LIBS $DDCUTIL_LIBS"
+	AC_LINK_IFELSE([AC_LANG_PROGRAM([[
+#include <ddcutil_c_api.h>
+]], [[
+	void *p = (void *) ddca_set_non_table_vcp_value2;
+	(void) p;
+]])], [
+		AC_DEFINE([HAVE_DDCUTIL_SET_VCP_VALUE2], 1,
+			  [Define if libddcutil has ddca_set_non_table_vcp_value2()])
+	], [
+		AC_MSG_WARN([libddcutil without ddca_set_non_table_vcp_value2(), using the verifying call with verification disabled])
+	])
+	CFLAGS="$save_CFLAGS"
+	LIBS="$save_LIBS"
+], [
+	if test "x$enable_ddcutil" = "xyes"; then
+		AC_MSG_ERROR([DDC/CI support was requested but libddcutil >= 2.0.0 was not found])
+	fi
+	have_ddcutil=no
+])
+])
+AC_SUBST(DDCUTIL_CFLAGS)
+AC_SUBST(DDCUTIL_LIBS)
+
 PKG_CHECK_MODULES(LIBNOTIFY, libnotify >= $LIBNOTIFY_REQUIRED)
 
 PKG_CHECK_MODULES(UPOWER, upower-glib >= $UPOWER_REQUIRED)

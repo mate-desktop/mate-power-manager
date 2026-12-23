@@ -115,6 +115,48 @@ timed_exit_cb (GMainLoop *loop)
 }
 
 /**
+ * gpm_debug_log_handler:
+ *
+ * Writes a log message straight to @user_data, a FILE *, so it survives
+ * libddcutil replacing the standard streams.
+ **/
+static void
+gpm_debug_log_handler (const gchar    *log_domain,
+		       GLogLevelFlags  log_level,
+		       const gchar    *message,
+		       gpointer        user_data)
+{
+	FILE *stream = user_data;
+	GDateTime *now = g_date_time_new_now_local ();
+
+	fprintf (stream, "%s %s: %s\n",
+		 now != NULL ? g_date_time_format (now, "%H:%M:%S.%f") : "-",
+		 log_domain != NULL ? log_domain : "PowerManager", message);
+	fflush (stream);
+	if (now != NULL)
+		g_date_time_unref (now);
+}
+
+/**
+ * gpm_debug_log_to_file:
+ *
+ * Sends GLib log messages to @path instead of stderr.  Needed because
+ * libddcutil takes stdout and stderr over for itself once it initialises, which
+ * silently swallowed every DDC/CI diagnostic the daemon produced.
+ **/
+static void
+gpm_debug_log_to_file (const gchar *path)
+{
+	static FILE *stream = NULL;
+
+	stream = fopen (path, "a");
+	if (stream == NULL)
+		return;
+
+	g_log_set_default_handler (gpm_debug_log_handler, stream);
+}
+
+/**
  * gpm_main_stop_cb:
  **/
 static void
@@ -179,6 +221,18 @@ main (int argc, char *argv[])
 	bindtextdomain (GETTEXT_PACKAGE, MATELOCALEDIR);
 	bind_textdomain_codeset (GETTEXT_PACKAGE, "UTF-8");
 	textdomain (GETTEXT_PACKAGE);
+
+	/* libddcutil redirects stdout and stderr to its own destinations when it
+	 * initialises, so every message logged after that point is lost - which
+	 * made a DDC failure impossible to diagnose from the journal.  Pointing
+	 * GPM_DEBUG_LOG at a file gives the log a destination of its own that
+	 * the library cannot take over. */
+	{
+		const gchar *log_path = g_getenv ("GPM_DEBUG_LOG");
+
+		if (log_path != NULL && *log_path != '\0')
+			gpm_debug_log_to_file (log_path);
+	}
 
 	dbus_g_thread_init ();
 
