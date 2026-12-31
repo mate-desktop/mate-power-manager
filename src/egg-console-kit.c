@@ -216,7 +216,7 @@ egg_console_kit_can_suspend (EggConsoleKit *console, gboolean *can_suspend, GErr
 {
 	GError *error_local = NULL;
 	gboolean ret;
-	gchar  *retval;
+	gchar  *retval = NULL;
 
 	g_return_val_if_fail (EGG_IS_CONSOLE_KIT (console), FALSE);
 	g_return_val_if_fail (console->priv->proxy_manager != NULL, FALSE);
@@ -247,7 +247,7 @@ egg_console_kit_can_hibernate (EggConsoleKit *console, gboolean *can_hibernate, 
 {
 	GError *error_local = NULL;
 	gboolean ret;
-	gchar  *retval;
+	gchar  *retval = NULL;
 
 	g_return_val_if_fail (EGG_IS_CONSOLE_KIT (console), FALSE);
 	g_return_val_if_fail (console->priv->proxy_manager != NULL, FALSE);
