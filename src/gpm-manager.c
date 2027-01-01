@@ -93,6 +93,7 @@ struct GpmManagerPrivate
 	UpClient		*client;
 	gboolean		 on_battery;
 	gboolean		 just_resumed;
+	guint			 lid_check_id;
 	NotifyNotification	*notification_general;
 	NotifyNotification	*notification_warning_low;
 	NotifyNotification	*notification_discharging;
@@ -943,6 +944,28 @@ gpm_manager_button_pressed_cb (GpmButton *button, const gchar *type, GpmManager 
 }
 
 /**
+ * gpm_manager_lid_check_cb:
+ *
+ * The news that the adapter was removed can reach us late, and the lid may
+ * be open by then. Wait a moment and check it again before sleeping.
+ **/
+static gboolean
+gpm_manager_lid_check_cb (gpointer user_data)
+{
+	GpmManager *manager = GPM_MANAGER (user_data);
+
+	manager->priv->lid_check_id = 0;
+
+	if (manager->priv->on_battery && gpm_button_is_lid_closed (manager->priv->button)) {
+		gpm_manager_perform_policy (manager, GPM_SETTINGS_BUTTON_LID_BATT,
+					    "The lid has been closed, and the ac adapter "
+					    "removed (and GSettings is okay).");
+	}
+
+	return FALSE;
+}
+
+/**
  * gpm_manager_client_changed_cb:
  **/
 static void
@@ -1006,10 +1029,8 @@ gpm_manager_client_changed_cb (UpClient *client, GParamSpec *pspec, GpmManager *
 	/* We keep track of the lid state so we can do the
 	   lid close on battery action if the ac adapter is removed when the laptop
 	   is closed. Fixes #331655 */
-	if (event_when_closed && on_battery && lid_is_closed) {
-		gpm_manager_perform_policy (manager, GPM_SETTINGS_BUTTON_LID_BATT,
-					    "The lid has been closed, and the ac adapter "
-					    "removed (and GSettings is okay).");
+	if (event_when_closed && on_battery && lid_is_closed && manager->priv->lid_check_id == 0) {
+		manager->priv->lid_check_id = g_timeout_add_seconds (2, gpm_manager_lid_check_cb, manager);
 	}
 }
 
@@ -1970,6 +1991,11 @@ gpm_manager_finalize (GObject *object)
 	if (manager->priv->critical_alert_timeout_id != 0) {
 		g_source_remove (manager->priv->critical_alert_timeout_id);
 		manager->priv->critical_alert_timeout_id = 0;
+	}
+
+	if (manager->priv->lid_check_id != 0) {
+		g_source_remove (manager->priv->lid_check_id);
+		manager->priv->lid_check_id = 0;
 	}
 
 	g_signal_handlers_disconnect_by_func (gtk_settings_get_default (),
