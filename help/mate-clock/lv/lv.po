@@ -3,7 +3,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "POT-Creation-Date: 2026-04-02 10:37+0200\n"
-"PO-Revision-Date: 2026-11-19 21:20+0000\n"
+"PO-Revision-Date: 2026-11-30 09:00+0000\n"
 "Last-Translator: Rihards Prieditis <rprieditis@gmail.com>\n"
 "Language-Team: Latvian <https://translate.fedoraproject.org/projects/mate-"
 "desktop/help-documentation/mate-power-manager-help/lv/>\n"
@@ -622,15 +622,15 @@ msgstr ""
 #. (itstool) path: section/title
 #: C/index.docbook:504
 msgid "Screen Locking"
-msgstr "Ekrāna bloķēšana"
+msgstr "Ekrāna slēgšana"
 
 #. (itstool) path: section/para
 #: C/index.docbook:505
 msgid "By default, <application>MATE Power Manager</application> supports a simple locking scheme. This means that the screen will lock if set to \"Lock screen\" in mate-screensaver when the lid is closed, or the system performs a suspend or hibernate action."
 msgstr ""
 "Pēc noklusējuma <application>MATE barošanas pārvaldnieks</application> "
-"atbalsta vienkāršu bloķēšanas shēmu. Tas nozīmē, ka ekrāns tiek bloķēts, ja "
-"mate-screensaver ir iestatīts „Bloķēt ekrānu” un tiek aizvērts vāks vai "
+"atbalsta vienkāršu bloķēšanas shēmu. Tas nozīmē, ka ekrāns tiek slēgts, ja "
+"mate-screensaver ir iestatīts „Slēgt ekrānu” un tiek aizvērts vāks vai "
 "sistēma tiek iesnaudināta vai hibernēta."
 
 #. (itstool) path: section/para
@@ -650,7 +650,7 @@ msgstr "<command>org.mate.power-manager lock-use-screensaver</command>"
 #: C/index.docbook:524
 msgid "Then the policy keys can be set to force a mate-screensaver lock and unlock when the action is performed:"
 msgstr ""
-"Pēc tam ar politikas atslēgām var likt mate-screensaver bloķēt un atbloķēt "
+"Pēc tam ar politikas atslēgām var likt mate-screensaver slēgt un atslēgt "
 "ekrānu, kad tiek veikta darbība:"
 
 #. (itstool) path: listitem/para
@@ -924,7 +924,7 @@ msgstr ""
 "Pārbaudiet, vai darbojas process <command>hald-addon-acpi</command>. Ja "
 "nedarbojas, pārliecinieties, ka HAL tiek palaists ar opciju <command>--"
 "retain-privileges</command> <command>haldaemon</command> init skriptā. Cita "
-"iespēja ir izmantot acpid, nevis kodola proc failu."
+"iespēja ir izmantot acpid, nevis kodola proc datni."
 
 #. (itstool) path: para/ulink
 #: C/legal.xml:9
@@ -939,7 +939,7 @@ msgstr ""
 "dokumentācijas licences (GFDL) 1.1. vai jebkuras vēlākas versijas "
 "noteikumiem, kā tās publicējis Brīvās programmatūras fonds, bez nemainīgajām "
 "sadaļām, bez priekšējā vāka tekstiem un bez aizmugurējā vāka tekstiem. GFDL "
-"kopiju var atrast šajā <_:ulink-1/> vai failā COPYING-DOCS, kas tiek "
+"kopiju var atrast šajā <_:ulink-1/> vai datnē COPYING-DOCS, kas tiek "
 "izplatīts kopā ar šo rokasgrāmatu."
 
 #. (itstool) path: legalnotice/para
