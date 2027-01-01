@@ -1,0 +1,1072 @@
+# naly zzwd <xeanhort007@gmail.com>, 2026, 2027.
+msgid ""
+msgstr ""
+"Project-Id-Version: PACKAGE VERSION\n"
+"POT-Creation-Date: 2026-04-02 10:37+0200\n"
+"PO-Revision-Date: 2027-01-01 02:42+0000\n"
+"Last-Translator: naly zzwd <xeanhort007@gmail.com>\n"
+"Language-Team: Catalan <https://translate.fedoraproject.org/projects/mate-"
+"desktop/help-documentation/mate-power-manager-help/ca/>\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Language: ca\n"
+"Plural-Forms: nplurals=2; plural=n != 1;\n"
+"X-Generator: Weblate 2026.12.2\n"
+
+#. Put one translator per line, in the form NAME <EMAIL>, YEAR1, YEAR2
+msgctxt "_"
+msgid "translator-credits"
+msgstr ""
+"Gil Forcada <gilforcada@guifi.net>, 2007, 2008, 2012\n"
+"Joan Duran <jodufi@gmail.com>, 2008, 2009\n"
+"Aniol Gervasi <tradueix@gmail.com>, 2009\n"
+"Carles Ferrando Garcia <carles.ferrando@gmail.com>, 2010\n"
+"Sergi Morraja <sergi256@gmail.com>, 2011, 2012\n"
+"Pere O. <gotrunks@gmail.com>, 2018\n"
+"Francesc Famadas <kiski97@gmail.com>, 2018\n"
+"Robert Antoni Buj Gelonch <rbuj@fedoraproject.org>, 2018, 2019, 2020, 2021"
+
+#. (itstool) path: articleinfo/title
+#: C/index.docbook:23
+msgid "<application>MATE Power Manager</application> Manual"
+msgstr "Manual del <application>gestor de l'energia de MATE</application>"
+
+#. (itstool) path: abstract/para
+#: C/index.docbook:25
+msgid "<application>MATE Power Manager</application> is a session daemon for the MATE Desktop that manages the power settings for your laptop or desktop computer."
+msgstr ""
+"El <application>gestor de l'energia de MATE</application> és un dimoni de "
+"sessió de l'escriptori MATE que gestiona els paràmetres d'energia del vostre "
+"ordinador portàtil o de sobretaula."
+
+#. (itstool) path: articleinfo/copyright
+#: C/index.docbook:30
+msgid "<year>2015-2021</year> <holder>MATE Documentation Team</holder>"
+msgstr "<year>2015-2021</year> <holder>MATE Documentation Team</holder>"
+
+#. (itstool) path: articleinfo/copyright
+#: C/index.docbook:34
+msgid "<year>2006-2009</year> <holder>Richard Hughes (richard@hughsie.com)</holder>"
+msgstr ""
+"<year>2006-2009</year> <holder>Richard Hughes (richard@hughsie.com)</holder>"
+
+#. (itstool) path: publisher/publishername
+#: C/index.docbook:52
+msgid "MATE Documentation Team"
+msgstr "Equip de documentació de MATE"
+
+#. (itstool) path: publisher/publishername
+#. (itstool) path: revdescription/para
+#: C/index.docbook:55
+#: C/index.docbook:98
+msgid "Richard Hughes"
+msgstr "Richard Hughes"
+
+#. (itstool) path: authorgroup/author
+#: C/index.docbook:61
+msgid "<surname>MATE Documentation Team</surname> <affiliation> </affiliation>"
+msgstr ""
+"<surname>Equip de documentació de MATE</surname> <affiliation> </affiliation>"
+
+#. (itstool) path: authorgroup/author
+#: C/index.docbook:71
+msgid "<firstname>Richard</firstname> <surname>Hughes</surname> <email>richard@hughsie.com</email>"
+msgstr ""
+"<firstname>Richard</firstname> <surname>Hughes</surname> <email>"
+"richard@hughsie.com</email>"
+
+#. (itstool) path: revdescription/para
+#: C/index.docbook:95
+msgid "Richard Hughes <email>richard@hughsie.com</email>"
+msgstr "Richard Hughes <email>richard@hughsie.com</email>"
+
+#. (itstool) path: revhistory/revision
+#: C/index.docbook:91
+msgid "<revnumber>2.0</revnumber> <date>2006-08-30</date> <_:revdescription-1/>"
+msgstr ""
+"<revnumber>2.0</revnumber> <date>2006-08-30</date> <_:revdescription-1/>"
+
+#. (itstool) path: legalnotice/title
+#: C/index.docbook:104
+msgid "Feedback"
+msgstr "Retroacció"
+
+#. (itstool) path: legalnotice/para
+#: C/index.docbook:105
+msgid "To report a bug or make a suggestion regarding the MATE Power Manager application or this manual, follow the directions in the <ulink url=\"https://github.com/mate-desktop/mate-power-manager/\" type=\"http\"><application>MATE Power Manager</application> Contact Page</ulink>."
+msgstr ""
+"Per informar d'un error o fer un suggeriment sobre l'aplicació gestor de "
+"l'energia de MATE o sobre aquest manual, seguiu les instruccions de la "
+"<ulink url=\"https://github.com/mate-desktop/mate-power-manager/\" "
+"type=\"http\">pàgina de contacte del <application>gestor de l'energia de "
+"MATE</application></ulink>."
+
+#. (itstool) path: article/indexterm
+#: C/index.docbook:115
+msgid "<primary><application>MATE Power Manager</application></primary>"
+msgstr ""
+"<primary><application>Gestor de l'energia de MATE</application></primary>"
+
+#. (itstool) path: article/indexterm
+#: C/index.docbook:118
+msgid "<primary>mate-power-manager</primary>"
+msgstr "<primary>mate-power-manager</primary>"
+
+#. (itstool) path: section/title
+#: C/index.docbook:125
+msgid "Introduction"
+msgstr "Introducció"
+
+#. (itstool) path: section/indexterm
+#: C/index.docbook:129
+msgid "<primary><application>MATE Power Manager</application></primary> <secondary>Manual</secondary> <tertiary>mate-power-manager</tertiary>"
+msgstr ""
+"<primary><application>Gestor de l'energia de MATE</application></primary> "
+"<secondary>Manual</secondary> <tertiary>mate-power-manager</tertiary>"
+
+#. (itstool) path: section/para
+#: C/index.docbook:135
+msgid "The MATE Power Manager session daemon is a power management daemon for the <systemitem>MATE desktop</systemitem>"
+msgstr ""
+"El dimoni de sessió del gestor de l'energia de MATE és un dimoni de gestió "
+"de l'energia per a l'<systemitem>escriptori MATE</systemitem>"
+
+#. (itstool) path: section/title
+#: C/index.docbook:143
+msgid "Usage"
+msgstr "Ús"
+
+#. (itstool) path: section/para
+#: C/index.docbook:144
+msgid "<application>MATE Power Manager</application> is usually started in MATE startup, but you can manually start <application>MATE Power Manager</application> by doing:"
+msgstr ""
+"El <application>gestor de l'energia de MATE</application> normalment "
+"s'inicia en arrencar MATE, però podeu iniciar el <application>gestor de "
+"l'energia de MATE</application> manualment de la manera següent:"
+
+#. (itstool) path: varlistentry/term
+#: C/index.docbook:150
+msgid "Command line"
+msgstr "Línia d'ordres"
+
+#. (itstool) path: listitem/para
+#: C/index.docbook:152
+msgid "Type <command>G_MESSAGES_DEBUG=PowerManager mate-power-manager --no-daemon</command>, then press <keycap>Return</keycap>:"
+msgstr ""
+"Escriviu <command>G_MESSAGES_DEBUG=PowerManager mate-power-manager --no-"
+"daemon</command> i després premeu <keycap>Retorn</keycap>:"
+
+#. (itstool) path: section/title
+#: C/index.docbook:162
+msgid "Notification Messages"
+msgstr "Missatges de notificació"
+
+#. (itstool) path: section/para
+#: C/index.docbook:163
+msgid "When <application>MATE Power Manager</application> has started, the following notifications may be displayed."
+msgstr ""
+"Quan el <application>gestor de l'energia de MATE</application> s'ha iniciat, "
+"es poden mostrar les notificacions següents."
+
+#. (itstool) path: section/title
+#: C/index.docbook:168
+msgid "AC Adapter Unplugged"
+msgstr "Adaptador de la xarxa elèctrica desendollat"
+
+#. (itstool) path: figure/title
+#: C/index.docbook:170
+msgid "MATE Power Manager Notification when AC adapter is removed"
+msgstr ""
+"Notificació del gestor de l'energia de MATE quan es treu l'adaptador de la "
+"xarxa elèctrica"
+
+#. (itstool) path: imageobject/imagedata
+#. This is a reference to an external file such as an image or video. When
+#. the file changes, the md5 hash will change to let you know you need to
+#. update your localized copy. The msgstr is not used at all. Set it to
+#. whatever you like once you have updated your copy of the file.
+#: C/index.docbook:174
+msgctxt "_"
+msgid "external ref='figures/gpm-unplugged.png' md5='e9e38fa48737547a19b20af6a15d9e95'"
+msgstr ""
+"external ref='figures/gpm-unplugged.png' "
+"md5='e9e38fa48737547a19b20af6a15d9e95'"
+
+#. (itstool) path: note/para
+#: C/index.docbook:180
+msgid "You can disable this notification by changing the dconf key <command>org.mate.power-manager notify-discharging</command>."
+msgstr ""
+"Podeu desactivar aquesta notificació canviant la clau de dconf <command>"
+"org.mate.power-manager notify-discharging</command>."
+
+#. (itstool) path: section/title
+#: C/index.docbook:188
+msgid "Fully Charged"
+msgstr "Totalment carregada"
+
+#. (itstool) path: figure/title
+#: C/index.docbook:190
+msgid "MATE Power Manager Notification when laptop primary battery is fully charged"
+msgstr ""
+"Notificació del gestor de l'energia de MATE quan la bateria principal de "
+"l'ordinador portàtil està totalment carregada"
+
+#. (itstool) path: imageobject/imagedata
+#. This is a reference to an external file such as an image or video. When
+#. the file changes, the md5 hash will change to let you know you need to
+#. update your localized copy. The msgstr is not used at all. Set it to
+#. whatever you like once you have updated your copy of the file.
+#: C/index.docbook:194
+msgctxt "_"
+msgid "external ref='figures/gpm-charged.png' md5='cc83716555d07b13a3659683f96c531c'"
+msgstr ""
+"external ref='figures/gpm-charged.png' md5='cc83716555d07b13a3659683f96c531c'"
+
+#. (itstool) path: note/para
+#: C/index.docbook:200
+msgid "You can disable this notification by changing the dconf key <command>org.mate.power-manager notify-fully-charged</command>."
+msgstr ""
+"Podeu desactivar aquesta notificació canviant la clau de dconf <command>"
+"org.mate.power-manager notify-fully-charged</command>."
+
+#. (itstool) path: note/para
+#: C/index.docbook:206
+msgid "You will only get a repeat notification if your battery percentage charge drops below 95% and then is again fully charged. This prevents some machines from showing unwanted repeat notifications if the battery is incorrectly reporting the charged status."
+msgstr ""
+"Només tornareu a rebre la notificació si el percentatge de càrrega de la "
+"bateria baixa per sota del 95% i després torna a estar totalment carregada. "
+"Això evita que alguns ordinadors mostrin notificacions repetides no "
+"desitjades si la bateria informa incorrectament de l'estat de càrrega."
+
+#. (itstool) path: section/title
+#: C/index.docbook:216
+msgid "Power Low"
+msgstr "Nivell baix d'energia"
+
+#. (itstool) path: section/para
+#: C/index.docbook:217
+msgid "When the battery is low, you will receive the following notification. You should consider switching to AC power really soon."
+msgstr ""
+"Quan la càrrega de la bateria sigui baixa, rebreu la notificació següent. "
+"Hauríeu de plantejar-vos connectar-vos a la xarxa elèctrica molt aviat."
+
+#. (itstool) path: figure/title
+#: C/index.docbook:222
+msgid "MATE Power Manager Notification when battery power is low"
+msgstr ""
+"Notificació del gestor de l'energia de MATE quan la càrrega de la bateria és "
+"baixa"
+
+#. (itstool) path: imageobject/imagedata
+#. This is a reference to an external file such as an image or video. When
+#. the file changes, the md5 hash will change to let you know you need to
+#. update your localized copy. The msgstr is not used at all. Set it to
+#. whatever you like once you have updated your copy of the file.
+#: C/index.docbook:226
+msgctxt "_"
+msgid "external ref='figures/gpm-low.png' md5='6cd86acf26f251d78060dd2ecb6b6506'"
+msgstr ""
+"external ref='figures/gpm-low.png' md5='6cd86acf26f251d78060dd2ecb6b6506'"
+
+#. (itstool) path: note/para
+#: C/index.docbook:232
+msgid "You can disable this notification by changing the dconf key <command>org.mate.power-manager notify-low-power</command>."
+msgstr ""
+"Podeu desactivar aquesta notificació canviant la clau de dconf <command>"
+"org.mate.power-manager notify-low-power</command>."
+
+#. (itstool) path: section/title
+#: C/index.docbook:240
+msgid "Power Critical"
+msgstr "Nivell d'energia crític"
+
+#. (itstool) path: section/para
+#: C/index.docbook:241
+msgid "When the computer has run out of power, it will show this notification explaining what action is required. You can change the critical low action using the preferences tool."
+msgstr ""
+"Quan l'ordinador s'hagi quedat sense energia, mostrarà aquesta notificació "
+"que explica quina acció cal. Podeu canviar l'acció per a nivell críticament "
+"baix amb l'eina de preferències."
+
+#. (itstool) path: figure/title
+#: C/index.docbook:247
+msgid "MATE Power Manager Notification when the system power is critically low"
+msgstr ""
+"Notificació del gestor de l'energia de MATE quan l'energia del sistema és "
+"críticament baixa"
+
+#. (itstool) path: imageobject/imagedata
+#. This is a reference to an external file such as an image or video. When
+#. the file changes, the md5 hash will change to let you know you need to
+#. update your localized copy. The msgstr is not used at all. Set it to
+#. whatever you like once you have updated your copy of the file.
+#: C/index.docbook:251
+msgctxt "_"
+msgid "external ref='figures/gpm-critical.png' md5='77b0848ed3bd0510b65f89e0d07a2fed'"
+msgstr ""
+"external ref='figures/gpm-critical.png' "
+"md5='77b0848ed3bd0510b65f89e0d07a2fed'"
+
+#. (itstool) path: section/title
+#: C/index.docbook:259
+msgid "Suspend Failure"
+msgstr "Fallada en la suspensió"
+
+#. (itstool) path: section/para
+#: C/index.docbook:260
+msgid "When a Suspend Failure occurs you may get this following warning. The most common reason for this notification is that the current user does not have permission to suspend or hibernate the computer."
+msgstr ""
+"Quan es produeixi una fallada en la suspensió, és possible que aparegui "
+"l'avís següent. El motiu més habitual d'aquesta notificació és que l'usuari "
+"actual no té permís per suspendre o hibernar l'ordinador."
+
+#. (itstool) path: figure/title
+#: C/index.docbook:266
+msgid "MATE Power Manager Notification when suspend failure occurs"
+msgstr ""
+"Notificació del gestor de l'energia de MATE quan es produeix una fallada en "
+"la suspensió"
+
+#. (itstool) path: imageobject/imagedata
+#. This is a reference to an external file such as an image or video. When
+#. the file changes, the md5 hash will change to let you know you need to
+#. update your localized copy. The msgstr is not used at all. Set it to
+#. whatever you like once you have updated your copy of the file.
+#: C/index.docbook:270
+msgctxt "_"
+msgid "external ref='figures/gpm-suspend-problem.png' md5='4e4c1fafda61c5ace02f957717ea7ce6'"
+msgstr ""
+"external ref='figures/gpm-suspend-problem.png' "
+"md5='4e4c1fafda61c5ace02f957717ea7ce6'"
+
+#. (itstool) path: note/para
+#: C/index.docbook:276
+msgid "You can disable this notification by changing the dconf key <command>org.mate.power-manager notify-sleep-failed</command>."
+msgstr ""
+"Podeu desactivar aquesta notificació canviant la clau de dconf <command>"
+"org.mate.power-manager notify-sleep-failed</command>."
+
+#. (itstool) path: section/title
+#: C/index.docbook:285
+msgid "Statistics"
+msgstr "Estadístiques"
+
+#. (itstool) path: section/para
+#: C/index.docbook:286
+msgid "The statistics program allows you to visualize the power consumption of your laptop hardware."
+msgstr ""
+"El programa d'estadístiques us permet visualitzar el consum d'energia del "
+"maquinari del vostre ordinador portàtil."
+
+#. (itstool) path: note/para
+#: C/index.docbook:291
+msgid "This has been removed from the information window of previous versions of MATE Power Manager as the data interface is now using DBUS rather than internal IPC. This allows other applications to query and display the data if required."
+msgstr ""
+"Això s'ha eliminat de la finestra d'informació de les versions anteriors del "
+"gestor de l'energia de MATE, ja que la interfície de dades ara utilitza DBUS "
+"en lloc d'una IPC interna. Això permet que altres aplicacions consultin i "
+"mostrin les dades si cal."
+
+#. (itstool) path: figure/title
+#: C/index.docbook:298
+msgid "Power History going from battery power to AC"
+msgstr ""
+"Historial de potència en passar de l'energia de la bateria a la xarxa "
+"elèctrica"
+
+#. (itstool) path: imageobject/imagedata
+#. This is a reference to an external file such as an image or video. When
+#. the file changes, the md5 hash will change to let you know you need to
+#. update your localized copy. The msgstr is not used at all. Set it to
+#. whatever you like once you have updated your copy of the file.
+#: C/index.docbook:302
+msgctxt "_"
+msgid "external ref='figures/gpm-stats-graph.png' md5='c7cfa37ad6e96041a1c312d85236e7f6'"
+msgstr ""
+"external ref='figures/gpm-stats-graph.png' "
+"md5='c7cfa37ad6e96041a1c312d85236e7f6'"
+
+#. (itstool) path: note/para
+#: C/index.docbook:308
+msgid "You may not see some options or graphs if your computer does not have the required hardware. You may also see other hardware not shown here (for example UPS devices) but these are treated the same way as other devices."
+msgstr ""
+"És possible que no vegeu algunes opcions o gràfics si l'ordinador no té el "
+"maquinari necessari. També podeu veure altre maquinari que no es mostra aquí "
+"(per exemple, dispositius SAI), però es tracten de la mateixa manera que els "
+"altres dispositius."
+
+#. (itstool) path: section/title
+#: C/index.docbook:317
+msgid "Charge History"
+msgstr "Historial de càrrega"
+
+#. (itstool) path: section/para
+#: C/index.docbook:318
+msgid "This graph shows the available percentage of charge for the composite primary battery, so if you have a main laptop battery and an auxiliary battery then only the averaged value will be shown. A legend is not shown with this graph."
+msgstr ""
+"Aquest gràfic mostra el percentatge de càrrega disponible de la bateria "
+"principal composta, de manera que, si teniu una bateria principal al "
+"portàtil i una d'auxiliar, només es mostrarà el valor mitjà. Aquest gràfic "
+"no mostra cap llegenda."
+
+#. (itstool) path: section/title
+#: C/index.docbook:327
+msgid "Power History"
+msgstr "Historial de potència"
+
+#. (itstool) path: section/para
+#: C/index.docbook:328
+msgid "This graph shows the power history charge used by the composite primary battery. This line represents the amount of power that is either being used to charge the batteries in the system, or the power being used by the system from the batteries. You should see the line go up when processor intensive tasks are performed, and down when the system is at idle, or when the screen is dimmed. A legend is shown with this graph when data events have been received."
+msgstr ""
+"Aquest gràfic mostra l'historial de la potència de la bateria principal "
+"composta. La línia representa la quantitat de potència que s'utilitza per "
+"carregar les bateries del sistema, o bé la potència que el sistema consumeix "
+"de les bateries. Hauríeu de veure que la línia puja quan s'executen tasques "
+"que fan treballar molt el processador, i que baixa quan el sistema està "
+"inactiu o quan la pantalla està atenuada. El gràfic mostra una llegenda quan "
+"s'han rebut esdeveniments de dades."
+
+#. (itstool) path: note/para
+#: C/index.docbook:341
+msgid "You will not receive rate data from your computer if it is not charging or discharging, or if the computer is suspended. This is due to hardware limitations where the rate is only sent from the battery management chip, rather than the power management chip on the motherboard."
+msgstr ""
+"No rebreu dades de cadència de l'ordinador si no s'està carregant ni "
+"descarregant, o si l'ordinador està suspès. Això es deu a limitacions del "
+"maquinari, ja que la cadència només l'envia el xip de gestió de la bateria i "
+"no pas el xip de gestió de l'energia de la placa base."
+
+#. (itstool) path: section/title
+#: C/index.docbook:352
+msgid "Estimated Time History"
+msgstr "Historial del temps estimat"
+
+#. (itstool) path: section/para
+#: C/index.docbook:353
+msgid "This graph shows the estimated charge history for the composite primary battery. This line represents the amount of time required until charged, or the amount of time until discharge. This line should go proportionally up when the rate decreases and down when the rate increases. A legend is shown with this graph when data events have been received."
+msgstr ""
+"Aquest gràfic mostra l'historial de la càrrega estimada de la bateria "
+"principal composta. La línia representa la quantitat de temps que falta fins "
+"que estigui carregada, o el temps que falta fins que es descarregui. La "
+"línia hauria de pujar proporcionalment quan la cadència disminueix i baixar "
+"quan la cadència augmenta. El gràfic mostra una llegenda quan s'han rebut "
+"esdeveniments de dades."
+
+#. (itstool) path: section/title
+#: C/index.docbook:366
+msgid "Preferences"
+msgstr "Preferències"
+
+#. (itstool) path: section/para
+#: C/index.docbook:368
+msgid "The preferences window allows you to control:"
+msgstr "La finestra de preferències us permet controlar:"
+
+#. (itstool) path: listitem/para
+#: C/index.docbook:372
+msgid "The LCD brightness when on AC and battery power"
+msgstr ""
+"La brillantor de la pantalla LCD amb energia de la xarxa elèctrica i de la "
+"bateria"
+
+#. (itstool) path: listitem/para
+#: C/index.docbook:377
+msgid "The idle time for the screen power-down and suspend action"
+msgstr ""
+"El temps d'inactivitat per a l'apagada de la pantalla i l'acció de suspensió"
+
+#. (itstool) path: listitem/para
+#: C/index.docbook:382
+msgid "The actions to perform when the laptop lid is closed"
+msgstr ""
+"Les accions que s'han de dur a terme quan es plega la tapa de l'ordinador "
+"portàtil"
+
+#. (itstool) path: listitem/para
+#: C/index.docbook:387
+msgid "The notification area icon policy"
+msgstr "La política de la icona de l'àrea de notificacions"
+
+#. (itstool) path: note/para
+#: C/index.docbook:394
+msgid "Some sliders or option boxes may be disabled if the dconf policy keys are not writable. This allows administrators to lock-down the actions that a user can select."
+msgstr ""
+"Alguns controls lliscants o quadres d'opcions poden estar desactivats si no "
+"es pot escriure a les claus de política de dconf. Això permet als "
+"administradors blocar les accions que un usuari pot seleccionar."
+
+#. (itstool) path: section/title
+#: C/index.docbook:402
+msgid "AC Preferences"
+msgstr "Preferències amb energia de la xarxa elèctrica"
+
+#. (itstool) path: figure/title
+#: C/index.docbook:404
+msgid "MATE Power Manager AC tab"
+msgstr ""
+"Pestanya «Amb energia de la xarxa elèctrica» del gestor de l'energia de MATE"
+
+#. (itstool) path: imageobject/imagedata
+#. This is a reference to an external file such as an image or video. When
+#. the file changes, the md5 hash will change to let you know you need to
+#. update your localized copy. The msgstr is not used at all. Set it to
+#. whatever you like once you have updated your copy of the file.
+#: C/index.docbook:408
+msgctxt "_"
+msgid "external ref='figures/gpm-prefs-ac.png' md5='dc4409a63218146e52d3e670b26785bd'"
+msgstr ""
+"external ref='figures/gpm-prefs-ac.png' "
+"md5='dc4409a63218146e52d3e670b26785bd'"
+
+#. (itstool) path: section/title
+#: C/index.docbook:416
+msgid "Battery Preferences"
+msgstr "Preferències amb energia de la bateria"
+
+#. (itstool) path: figure/title
+#: C/index.docbook:418
+msgid "MATE Power Manager battery tab"
+msgstr "Pestanya «Amb energia de la bateria» del gestor de l'energia de MATE"
+
+#. (itstool) path: imageobject/imagedata
+#. This is a reference to an external file such as an image or video. When
+#. the file changes, the md5 hash will change to let you know you need to
+#. update your localized copy. The msgstr is not used at all. Set it to
+#. whatever you like once you have updated your copy of the file.
+#: C/index.docbook:422
+msgctxt "_"
+msgid "external ref='figures/gpm-prefs-battery.png' md5='89fe431e4f38073f7d58f38425ad1ee7'"
+msgstr ""
+"external ref='figures/gpm-prefs-battery.png' "
+"md5='89fe431e4f38073f7d58f38425ad1ee7'"
+
+#. (itstool) path: section/para
+#: C/index.docbook:427
+msgid "This allows a powerful computer to reduce the power usage when idle, or when the full capabilities are not required."
+msgstr ""
+"Això permet que un ordinador potent redueixi el consum d'energia quan està "
+"inactiu o quan no calen totes les seves capacitats."
+
+#. (itstool) path: section/title
+#: C/index.docbook:434
+msgid "General Preferences"
+msgstr "Preferències generals"
+
+#. (itstool) path: figure/title
+#: C/index.docbook:436
+msgid "MATE Power Manager general tab"
+msgstr "Pestanya «General» del gestor de l'energia de MATE"
+
+#. (itstool) path: imageobject/imagedata
+#. This is a reference to an external file such as an image or video. When
+#. the file changes, the md5 hash will change to let you know you need to
+#. update your localized copy. The msgstr is not used at all. Set it to
+#. whatever you like once you have updated your copy of the file.
+#: C/index.docbook:440
+msgctxt "_"
+msgid "external ref='figures/gpm-prefs-general.png' md5='52b7d145bd085d8af6f3194ac632c547'"
+msgstr ""
+"external ref='figures/gpm-prefs-general.png' "
+"md5='52b7d145bd085d8af6f3194ac632c547'"
+
+#. (itstool) path: section/title
+#: C/index.docbook:448
+msgid "Session and system idle times"
+msgstr "Temps d'inactivitat de la sessió i del sistema"
+
+#. (itstool) path: section/para
+#: C/index.docbook:449
+msgid "<command>mate-screensaver</command> is a session daemon that monitors user input, and if the mouse has not been moved, or the keyboard been pressed then it starts a timeout. When the value of this timeout reaches the value set in <command>mate-screensaver-preferences</command>, then the login is marked as 'session idle'. This is when <application>MATE Power Manager</application> performs all the session idle actions such as enabling low-power mode and lowering the laptop panel brightness."
+msgstr ""
+"<command>mate-screensaver</command> és un dimoni de sessió que supervisa "
+"l'activitat de l'usuari i, si no s'ha mogut el ratolí ni s'ha premut el "
+"teclat, inicia un temps d'espera. Quan aquest temps arriba al valor "
+"establert a <command>mate-screensaver-preferences</command>, la sessió es "
+"marca com a 'inactiva'. És llavors quan el <application>gestor de l'energia "
+"de MATE</application> duu a terme totes les accions d'inactivitat de la "
+"sessió, com ara activar el mode de baix consum i reduir la brillantor de la "
+"pantalla del portàtil."
+
+#. (itstool) path: figure/title
+#: C/index.docbook:461
+msgid "Changing the session idle timeout in <command>mate-screensaver-preferences</command>"
+msgstr ""
+"Canvi del temps d'espera d'inactivitat de la sessió a <command>mate-"
+"screensaver-preferences</command>"
+
+#. (itstool) path: imageobject/imagedata
+#. This is a reference to an external file such as an image or video. When
+#. the file changes, the md5 hash will change to let you know you need to
+#. update your localized copy. The msgstr is not used at all. Set it to
+#. whatever you like once you have updated your copy of the file.
+#: C/index.docbook:467
+msgctxt "_"
+msgid "external ref='figures/gs-prefs.png' md5='e9ce36b6ef557681ca4e8e90b71a7f46'"
+msgstr ""
+"external ref='figures/gs-prefs.png' md5='e9ce36b6ef557681ca4e8e90b71a7f46'"
+
+#. (itstool) path: section/para
+#: C/index.docbook:472
+msgid "As soon as the session is marked at idle, <application>MATE Power Manager</application> starts its own 'system' timer. When the timeout set in <command>mate-power-preferences</command> is reached, and the CPU load is idle, then the idle action is performed, which is usually to turn off the screen, or to suspend or hibernate."
+msgstr ""
+"Així que la sessió es marca com a inactiva, el <application>gestor de "
+"l'energia de MATE</application> inicia el seu propi temporitzador 'del "
+"sistema'. Quan s'arriba al temps d'espera establert a <command>mate-power-"
+"preferences</command> i la CPU està desocupada, es duu a terme l'acció per "
+"inactivitat, que normalment consisteix a apagar la pantalla, o bé a "
+"suspendre o hibernar."
+
+#. (itstool) path: section/para
+#: C/index.docbook:479
+msgid "To make this clearer, the sliders in <command>mate-power-preferences</command> are set to start at the value of the session-timeout + 1 minute, as we cannot logically trigger before the session is marked as idle. If you adjust the value of the 'session idle' timeout in <command>mate-screensaver-preferences</command> then the start of the sliders in <command>mate-power-preferences</command> will change accordingly."
+msgstr ""
+"Per deixar-ho més clar, els controls lliscants de <command>mate-power-"
+"preferences</command> s'estableixen perquè comencin al valor del temps "
+"d'espera de la sessió + 1 minut, ja que no és lògic que s'activin abans que "
+"la sessió es marqui com a inactiva. Si ajusteu el valor del temps d'espera "
+"de 'sessió inactiva' a <command>mate-screensaver-preferences</command>, "
+"l'inici dels controls lliscants de <command>mate-power-preferences</command> "
+"canviarà en conseqüència."
+
+#. (itstool) path: section/title
+#: C/index.docbook:491
+msgid "Advanced Preferences"
+msgstr "Preferències avançades"
+
+#. (itstool) path: section/title
+#: C/index.docbook:494
+msgid "Screen Dim Brightness"
+msgstr "Brillantor de la pantalla atenuada"
+
+#. (itstool) path: note/para
+#: C/index.docbook:496
+msgid "You can change the idle laptop panel brightness by changing the dconf key <command>org.mate.power-manager idle-brightness</command>."
+msgstr ""
+"Podeu canviar la brillantor de la pantalla del portàtil quan està inactiu "
+"canviant la clau de dconf <command>org.mate.power-manager idle-brightness</"
+"command>."
+
+#. (itstool) path: section/title
+#: C/index.docbook:504
+msgid "Screen Locking"
+msgstr "Bloqueig de la pantalla"
+
+#. (itstool) path: section/para
+#: C/index.docbook:505
+msgid "By default, <application>MATE Power Manager</application> supports a simple locking scheme. This means that the screen will lock if set to \"Lock screen\" in mate-screensaver when the lid is closed, or the system performs a suspend or hibernate action."
+msgstr ""
+"Per defecte, el <application>gestor de l'energia de MATE</application> admet "
+"un esquema de bloqueig senzill. Això vol dir que la pantalla es bloquejarà, "
+"si a mate-screensaver està establert \"Bloqueja la pantalla\", quan es "
+"plegui la tapa o quan el sistema faci una acció de suspensió o d'hibernació."
+
+#. (itstool) path: section/para
+#: C/index.docbook:511
+msgid "There is a complex locking scheme available for power users that allows locking policy to change for the lid, suspend and hibernate actions. To enable this complex mode, you will have to disable the dconf key:"
+msgstr ""
+"Hi ha un esquema de bloqueig complex disponible per als usuaris avançats, "
+"que permet canviar la política de bloqueig per a les accions de la tapa, de "
+"suspensió i d'hibernació. Per activar aquest mode complex, haureu de "
+"desactivar la clau de dconf:"
+
+#. (itstool) path: listitem/para
+#: C/index.docbook:519
+msgid "<command>org.mate.power-manager lock-use-screensaver</command>"
+msgstr "<command>org.mate.power-manager lock-use-screensaver</command>"
+
+#. (itstool) path: section/para
+#: C/index.docbook:524
+msgid "Then the policy keys can be set to force a mate-screensaver lock and unlock when the action is performed:"
+msgstr ""
+"Aleshores es poden establir les claus de política per forçar que mate-"
+"screensaver bloqui i desbloqui quan es dugui a terme l'acció:"
+
+#. (itstool) path: listitem/para
+#: C/index.docbook:531
+msgid "<command>org.mate.power-manager lock-blank-screen</command>"
+msgstr "<command>org.mate.power-manager lock-blank-screen</command>"
+
+#. (itstool) path: listitem/para
+#: C/index.docbook:536
+msgid "<command>org.mate.power-manager lock-suspend</command>"
+msgstr "<command>org.mate.power-manager lock-suspend</command>"
+
+#. (itstool) path: listitem/para
+#: C/index.docbook:541
+msgid "<command>org.mate.power-manager lock-hibernate</command>"
+msgstr "<command>org.mate.power-manager lock-hibernate</command>"
+
+#. (itstool) path: note/para
+#: C/index.docbook:548
+msgid "The lock policy for mate-screensaver is ignored until the simple mode is re-enabled."
+msgstr ""
+"La política de bloqueig de mate-screensaver s'ignora fins que es torni a "
+"activar el mode senzill."
+
+#. (itstool) path: section/title
+#: C/index.docbook:557
+msgid "MATE Power Applets"
+msgstr "Miniaplicacions d'energia de MATE"
+
+#. (itstool) path: section/title
+#: C/index.docbook:560
+msgid "Brightness Applet"
+msgstr "Miniaplicació de la brillantor"
+
+#. (itstool) path: section/para
+#: C/index.docbook:561
+msgid "The brightness applet allows the user to change the brightness temporarily without changing the default policy. This may be useful if you have got a laptop without brightness buttons, as you can now change the brightness easily."
+msgstr ""
+"La miniaplicació de la brillantor permet a l'usuari canviar la brillantor "
+"temporalment sense canviar la política per defecte. Això pot ser útil si "
+"teniu un portàtil sense botons de brillantor, ja que ara podeu canviar la "
+"brillantor fàcilment."
+
+#. (itstool) path: figure/title
+#: C/index.docbook:568
+msgid "Brightness applet drop-down."
+msgstr "Desplegable de la miniaplicació de la brillantor."
+
+#. (itstool) path: imageobject/imagedata
+#. This is a reference to an external file such as an image or video. When
+#. the file changes, the md5 hash will change to let you know you need to
+#. update your localized copy. The msgstr is not used at all. Set it to
+#. whatever you like once you have updated your copy of the file.
+#: C/index.docbook:574
+msgctxt "_"
+msgid "external ref='figures/applet-brightness.png' md5='8ce34f6733215fb86009471f19850dcc'"
+msgstr ""
+"external ref='figures/applet-brightness.png' "
+"md5='8ce34f6733215fb86009471f19850dcc'"
+
+#. (itstool) path: note/para
+#: C/index.docbook:580
+msgid "You will not get the slider if your hardware is not supported."
+msgstr "No tindreu el control lliscant si el vostre maquinari no s'admet."
+
+#. (itstool) path: section/title
+#: C/index.docbook:587
+msgid "Inhibit Applet"
+msgstr "Miniaplicació d'inhabilitació"
+
+#. (itstool) path: section/para
+#: C/index.docbook:588
+msgid "The <application>Inhibit Applet</application> allows the user to prevent the computer auto-sleeping when inactive. This may be required with old or proprietary programs such as VMWare or Matlab. Just click the icon for the auto-suspend to be inhibited, and click it again for normal operation."
+msgstr ""
+"La <application>miniaplicació d'inhabilitació</application> permet a "
+"l'usuari impedir que l'ordinador se suspengui automàticament quan està "
+"inactiu. Això pot ser necessari amb programes antics o privatius com ara "
+"VMWare o Matlab. Només cal que feu clic a la icona per inhabilitar la "
+"suspensió automàtica, i que hi torneu a fer clic per al funcionament normal."
+
+#. (itstool) path: figure/title
+#: C/index.docbook:596
+msgid "Inhibit applet in inhibited state."
+msgstr "Miniaplicació d'inhabilitació en estat inhabilitat."
+
+#. (itstool) path: imageobject/imagedata
+#. This is a reference to an external file such as an image or video. When
+#. the file changes, the md5 hash will change to let you know you need to
+#. update your localized copy. The msgstr is not used at all. Set it to
+#. whatever you like once you have updated your copy of the file.
+#: C/index.docbook:602
+msgctxt "_"
+msgid "external ref='figures/applet-inhibit.png' md5='7381a44dae4f17bfd47abaa54c0ca2a4'"
+msgstr ""
+"external ref='figures/applet-inhibit.png' "
+"md5='7381a44dae4f17bfd47abaa54c0ca2a4'"
+
+#. (itstool) path: note/para
+#: C/index.docbook:608
+msgid "Don't use this applet if you just use MATE software, instead file a bug to make the application use the <function>Inhibit()</function> and <function>UnInhibit()</function> methods as this should 'just work'."
+msgstr ""
+"No utilitzeu aquesta miniaplicació si només feu servir programari de MATE; "
+"en lloc d'això, informeu d'un error perquè l'aplicació faci servir els "
+"mètodes <function>Inhibit()</function> i <function>UnInhibit()</function>, "
+"ja que això hauria de 'funcionar sense més'."
+
+#. (itstool) path: section/title
+#: C/index.docbook:618
+msgid "Frequently Asked Questions"
+msgstr "Preguntes més freqüents"
+
+#. (itstool) path: section/para
+#: C/index.docbook:619
+msgid "These are questions the mailing list gets asked frequently."
+msgstr "Aquestes són preguntes que es fan sovint a la llista de correu."
+
+#. (itstool) path: section/title
+#: C/index.docbook:623
+msgid "What is battery capacity?"
+msgstr "Què és la capacitat de la bateria?"
+
+#. (itstool) path: section/para
+#: C/index.docbook:624
+msgid "Capacity is how much charge your battery can store compared to its manufacturer's guidelines."
+msgstr ""
+"La capacitat és la càrrega que la bateria pot emmagatzemar en comparació amb "
+"les especificacions del fabricant."
+
+#. (itstool) path: figure/title
+#: C/index.docbook:629
+msgid "This graph shows the capacity of a typical lithium ion battery over a few hundred charge-discharge cycles."
+msgstr ""
+"Aquest gràfic mostra la capacitat d'una bateria típica d'ió liti al llarg "
+"d'uns quants centenars de cicles de càrrega i descàrrega."
+
+#. (itstool) path: imageobject/imagedata
+#. This is a reference to an external file such as an image or video. When
+#. the file changes, the md5 hash will change to let you know you need to
+#. update your localized copy. The msgstr is not used at all. Set it to
+#. whatever you like once you have updated your copy of the file.
+#: C/index.docbook:636
+msgctxt "_"
+msgid "external ref='figures/gpm-cell-capacity.png' md5='7635c3b846f39faf7b16a921a6ebb55c'"
+msgstr ""
+"external ref='figures/gpm-cell-capacity.png' "
+"md5='7635c3b846f39faf7b16a921a6ebb55c'"
+
+#. (itstool) path: section/title
+#: C/index.docbook:644
+msgid "What's the difference between suspend and hibernate?"
+msgstr "Quina diferència hi ha entre suspendre i hibernar?"
+
+#. (itstool) path: section/para
+#: C/index.docbook:645
+msgid "The Suspend state is a power saving feature which is the lowest level of power consumption that preserves program data on the computer's memory. When your computer is in the Suspended state, computation will not be performed until normal activity is resumed. It will not resume until signaled by an external event such as a keyboard button press. It generally takes a few seconds to suspend and then resume your computer."
+msgstr ""
+"L'estat de suspensió és una funcionalitat d'estalvi d'energia que correspon "
+"al nivell de consum més baix que conserva les dades dels programes a la "
+"memòria de l'ordinador. Quan l'ordinador està en estat de suspensió, no es "
+"fan càlculs fins que es reprèn l'activitat normal. No es reprendrà fins que "
+"ho indiqui un esdeveniment extern, com ara la pulsació d'una tecla del "
+"teclat. Generalment, suspendre i després reprendre l'ordinador triga uns "
+"quants segons."
+
+#. (itstool) path: caution/para
+#: C/index.docbook:655
+msgid "You still use a small amount of battery power while suspended, so is not recommended for the low power action. If you remove AC power on a desktop, or run out of battery power on a laptop then you will lose your work."
+msgstr ""
+"Mentre l'ordinador està suspès encara es consumeix una petita quantitat "
+"d'energia de la bateria, per això no es recomana com a acció per a nivell "
+"d'energia baix. Si desconnecteu un ordinador de sobretaula de la xarxa "
+"elèctrica, o si un portàtil es queda sense bateria, perdreu la feina."
+
+#. (itstool) path: section/para
+#: C/index.docbook:662
+msgid "The Hibernation state saves the complete state of the computer to hard disk and turns off the power, so that the computer appears to be off. It will not resume until signaled by an external event such as a keyboard button press. This is the lowest power sleeping state available. If you remove AC power on a desktop, or run out of battery power on a laptop then work will not be lost. It can take up to a minute or more to hibernate and wake your computer."
+msgstr ""
+"L'estat d'hibernació desa l'estat complet de l'ordinador al disc dur i apaga "
+"l'alimentació, de manera que l'ordinador sembla apagat. No es reprendrà fins "
+"que ho indiqui un esdeveniment extern, com ara la pulsació d'una tecla del "
+"teclat. És l'estat de repòs disponible amb menys consum. Si desconnecteu un "
+"ordinador de sobretaula de la xarxa elèctrica, o si un portàtil es queda "
+"sense bateria, no es perdrà la feina. Hibernar i reactivar l'ordinador pot "
+"trigar un minut o més."
+
+#. (itstool) path: section/title
+#: C/index.docbook:675
+msgid "My monitor is broken and treats DPMS standby and off states as 'no-signal' which leaves the monitor powered on."
+msgstr ""
+"El meu monitor està espatllat i tracta els estats DPMS d'espera i apagat com "
+"a 'sense senyal', cosa que fa que el monitor es quedi encès."
+
+#. (itstool) path: section/para
+#: C/index.docbook:679
+msgid "You have to change the DPMS suspend mode <application>MATE Power Manager</application> uses. Open <command>dconf-editor</command>, and then change the keys <literal>org.mate.power-manager dpms-method-ac</literal> and <literal>org.mate.power-manager dpms-method-battery</literal> to one of the modes that work, e.g. standby, suspend or off."
+msgstr ""
+"Heu de canviar el mode de suspensió DPMS que utilitza el <application>gestor "
+"de l'energia de MATE</application>. Obriu el <command>dconf-editor</command> "
+"i després canvieu les claus <literal>org.mate.power-manager dpms-method-ac</"
+"literal> i <literal>org.mate.power-manager dpms-method-battery</literal> a "
+"un dels modes que funcionin, p. ex. standby, suspend o off."
+
+#. (itstool) path: section/title
+#: C/index.docbook:689
+msgid "My time to discharge is always incorrect due to a faulty battery, what can I do?"
+msgstr ""
+"El meu temps de descàrrega sempre és incorrecte a causa d'una bateria "
+"defectuosa, què puc fer?"
+
+#. (itstool) path: section/para
+#: C/index.docbook:693
+msgid "You might be able to use the percentage charge for g-p-m to use as the policy data. Open <command>dconf-editor</command>, and then change the key <command>org.mate.power-manager use-time-for-policy</command> to false. You can do this easily by doing: <command> gsettings get org.mate.power-manager use-time-for-policy false </command>"
+msgstr ""
+"Podeu fer que el g-p-m utilitzi el percentatge de càrrega com a dada per a "
+"la política. Obriu el <command>dconf-editor</command> i després canvieu la "
+"clau <command>org.mate.power-manager use-time-for-policy</command> a false. "
+"Ho podeu fer fàcilment així: <command> gsettings get org.mate.power-manager "
+"use-time-for-policy false </command>"
+
+#. (itstool) path: section/para
+#: C/index.docbook:703
+msgid "This should get the policy actions working for you, but of course the time remaining will still be incorrect."
+msgstr ""
+"Això hauria de fer que les accions de la política us funcionin, però és clar "
+"que el temps restant continuarà sent incorrecte."
+
+#. (itstool) path: section/title
+#: C/index.docbook:710
+msgid "How do I make my application stop the computer auto-suspending?"
+msgstr ""
+"Com puc fer que la meva aplicació impedeixi que l'ordinador se suspengui "
+"automàticament?"
+
+#. (itstool) path: section/para
+#: C/index.docbook:713
+msgid "If your application is doing a long operation, you might want to disable the ability to suspend for a little while. You should use mate-session if you really don't want the user to be able to suspend, or for the computer to save power by hibernating or suspending."
+msgstr ""
+"Si la vostra aplicació està fent una operació llarga, potser voldreu "
+"desactivar la possibilitat de suspendre durant una estona. Hauríeu "
+"d'utilitzar mate-session si realment no voleu que l'usuari pugui suspendre, "
+"o que l'ordinador estalviï energia hibernant o suspenent-se."
+
+#. (itstool) path: section/title
+#: C/index.docbook:723
+msgid "I'm running ACPI. Why do events (such as removing the AC adapter) take so long to register?"
+msgstr ""
+"Faig servir ACPI. Per què els esdeveniments (com ara treure l'adaptador de "
+"la xarxa elèctrica) triguen tant a detectar-se?"
+
+#. (itstool) path: section/para
+#: C/index.docbook:727
+msgid "One of two things might be the problem."
+msgstr "El problema pot ser una d'aquestes dues coses."
+
+#. (itstool) path: listitem/para
+#: C/index.docbook:732
+msgid "HAL might not be running the add-on that captures the ACPI event."
+msgstr ""
+"És possible que el HAL no estigui executant el complement que captura "
+"l'esdeveniment ACPI."
+
+#. (itstool) path: listitem/para
+#: C/index.docbook:737
+msgid "You BIOS could be faulty, and might need a work-around. Please send a bug report."
+msgstr ""
+"La vostra BIOS podria ser defectuosa i necessitar una solució alternativa. "
+"Envieu un informe d'error."
+
+#. (itstool) path: section/para
+#: C/index.docbook:743
+msgid "For the first case, try to find the HAL processes that are running: <command>ps -eaf | grep hal</command>"
+msgstr ""
+"En el primer cas, proveu de trobar els processos del HAL que s'estan "
+"executant: <command>ps -eaf | grep hal</command>"
+
+#. (itstool) path: section/para
+#: C/index.docbook:747
+msgid "And check for the process <command>hald-addon-acpi</command>. If it is not being run, then please make sure that HAL is being run with the <command>--retain-privileges</command> option in the <command>haldaemon</command> initscript. An alternative to this is to use acpid, rather than the kernel proc file."
+msgstr ""
+"I comproveu si hi ha el procés <command>hald-addon-acpi</command>. Si no "
+"s'està executant, assegureu-vos que el HAL s'executi amb l'opció <command>--"
+"retain-privileges</command> a l'script d'inici <command>haldaemon</command>. "
+"Una alternativa és utilitzar acpid en lloc del fitxer proc del nucli."
+
+#. (itstool) path: para/ulink
+#: C/legal.xml:9
+msgid "link"
+msgstr "enllaç"
+
+#. (itstool) path: legalnotice/para
+#: C/legal.xml:2
+msgid "Permission is granted to copy, distribute and/or modify this document under the terms of the GNU Free Documentation License (GFDL), Version 1.1 or any later version published by the Free Software Foundation with no Invariant Sections, no Front-Cover Texts, and no Back-Cover Texts. You can find a copy of the GFDL at this <_:ulink-1/> or in the file COPYING-DOCS distributed with this manual."
+msgstr ""
+"Es concedeix el permís per copiar, distribuir i/o modificar aquest document "
+"sota els termes de la GFDL (GNU Free Documentation License), versió 1.1 o "
+"qualsevol versió posterior publicada per la Free Software Foundation sense "
+"seccions invariants, ni textos de coberta anterior, ni textos de coberta "
+"posterior. Podeu trobar una còpia de la GFDL en aquest <_:ulink-1/> o bé al "
+"fitxer COPYING-DOCS que es distribueix amb aquest manual."
+
+#. (itstool) path: legalnotice/para
+#: C/legal.xml:12
+msgid "This manual is part of a collection of MATE manuals distributed under the GFDL. If you want to distribute this manual separately from the collection, you can do so by adding a copy of the license to the manual, as described in section 6 of the license."
+msgstr ""
+"Aquest manual forma part d'una col·lecció de manuals de MATE que estan "
+"distribuïts sota la GFDL. Si voleu distribuir aquest manual per separat de "
+"la col·lecció, podeu fer-ho afegint una còpia de la llicència al manual, tal "
+"com es descriu a la secció 6 de la llicència."
+
+#. (itstool) path: legalnotice/para
+#: C/legal.xml:19
+msgid "Many of the names used by companies to distinguish their products and services are claimed as trademarks. Where those names appear in any MATE documentation, and the members of the MATE Documentation Project are made aware of those trademarks, then the names are in capital letters or initial capital letters."
+msgstr ""
+"Molts dels noms utilitzats per les empreses per distingir els seus productes "
+"i serveis es reivindiquen com a marques comercials. Quan aquests noms "
+"apareixen en qualsevol documentació de MATE, i els membres del projecte de "
+"documentació de MATE en són conscients, els noms s'escriuen en majúscules o "
+"amb la inicial en majúscula."
+
+#. (itstool) path: listitem/para
+#: C/legal.xml:35
+msgid "DOCUMENT IS PROVIDED ON AN \"AS IS\" BASIS, WITHOUT WARRANTY OF ANY KIND, EITHER EXPRESSED OR IMPLIED, INCLUDING, WITHOUT LIMITATION, WARRANTIES THAT THE DOCUMENT OR MODIFIED VERSION OF THE DOCUMENT IS FREE OF DEFECTS MERCHANTABLE, FIT FOR A PARTICULAR PURPOSE OR NON-INFRINGING. THE ENTIRE RISK AS TO THE QUALITY, ACCURACY, AND PERFORMANCE OF THE DOCUMENT OR MODIFIED VERSION OF THE DOCUMENT IS WITH YOU. SHOULD ANY DOCUMENT OR MODIFIED VERSION PROVE DEFECTIVE IN ANY RESPECT, YOU (NOT THE INITIAL WRITER, AUTHOR OR ANY CONTRIBUTOR) ASSUME THE COST OF ANY NECESSARY SERVICING, REPAIR OR CORRECTION. THIS DISCLAIMER OF WARRANTY CONSTITUTES AN ESSENTIAL PART OF THIS LICENSE. NO USE OF ANY DOCUMENT OR MODIFIED VERSION OF THE DOCUMENT IS AUTHORIZED HEREUNDER EXCEPT UNDER THIS DISCLAIMER; AND"
+msgstr ""
+"EL DOCUMENT S'OFEREIX \"TAL COM ÉS\", SENSE CAP TIPUS DE GARANTIA, NI "
+"EXPLÍCITA NI IMPLÍCITA; AIXÒ INCLOU, SENSE LIMITAR-S'HI, LES GARANTIES QUE "
+"EL DOCUMENT O LA VERSIÓ MODIFICADA DEL DOCUMENT NO TINGUI DEFECTES, SIGUI "
+"COMERCIALITZABLE, SIGUI ADEQUAT PER A UN ÚS CONCRET O NO INFRINGEIXI DRETS "
+"DE TERCERS. TOT EL RISC PEL QUE FA A LA QUALITAT, EXACTITUD I RENDIMENT DEL "
+"DOCUMENT O LA VERSIÓ MODIFICADA DEL DOCUMENT ÉS VOSTRE. EN CAS QUE QUALSEVOL "
+"DOCUMENT O VERSIÓ MODIFICADA RESULTI DEFECTUÓS EN QUALSEVOL ASPECTE, VÓS (NO "
+"PAS L'ESCRIPTOR INICIAL, L'AUTOR O CAP ALTRE COL·LABORADOR) ASSUMIU TOT EL "
+"COST DE MANTENIMENT, REPARACIÓ O CORRECCIÓ. AQUESTA RENÚNCIA DE GARANTIA "
+"CONSTITUEIX UNA PART ESSENCIAL D'AQUESTA LLICÈNCIA. NO S'AUTORITZA L'ÚS DE "
+"CAP DOCUMENT O VERSIÓ MODIFICADA DEL DOCUMENT EXCEPTE SOTA AQUESTA RENÚNCIA "
+"DE GARANTIA; I"
+
+#. (itstool) path: listitem/para
+#: C/legal.xml:55
+msgid "UNDER NO CIRCUMSTANCES AND UNDER NO LEGAL THEORY, WHETHER IN TORT (INCLUDING NEGLIGENCE), CONTRACT, OR OTHERWISE, SHALL THE AUTHOR, INITIAL WRITER, ANY CONTRIBUTOR, OR ANY DISTRIBUTOR OF THE DOCUMENT OR MODIFIED VERSION OF THE DOCUMENT, OR ANY SUPPLIER OF ANY OF SUCH PARTIES, BE LIABLE TO ANY PERSON FOR ANY DIRECT, INDIRECT, SPECIAL, INCIDENTAL, OR CONSEQUENTIAL DAMAGES OF ANY CHARACTER INCLUDING, WITHOUT LIMITATION, DAMAGES FOR LOSS OF GOODWILL, WORK STOPPAGE, COMPUTER FAILURE OR MALFUNCTION, OR ANY AND ALL OTHER DAMAGES OR LOSSES ARISING OUT OF OR RELATING TO USE OF THE DOCUMENT AND MODIFIED VERSIONS OF THE DOCUMENT, EVEN IF SUCH PARTY SHALL HAVE BEEN INFORMED OF THE POSSIBILITY OF SUCH DAMAGES."
+msgstr ""
+"EN CAP CAS I SOTA CAP INTERPRETACIÓ LEGAL, JA SIGUI PER RESPONSABILITAT "
+"EXTRACONTRACTUAL (INCLOENT-HI LA NEGLIGÈNCIA), CONTRACTE O ALTRE CAS, "
+"L'AUTOR, L'ESCRIPTOR ORIGINAL, QUALSEVOL DELS COL·LABORADORS O DISTRIBUÏDORS "
+"DEL DOCUMENT O UNA VERSIÓ MODIFICADA DEL DOCUMENT NI CAP PROVEÏDOR "
+"D'AQUESTES PARTS NO SERAN RESPONSABLES DAVANT DE NINGÚ PER CAP DANY DIRECTE, "
+"INDIRECTE, ESPECIAL, ACCIDENTAL O CONSEGÜENT DE QUALSEVOL TIPUS; AIXÒ "
+"INCLOU, SENSE LIMITAR-S'HI, ELS DANYS PER PÈRDUA DEL FONS DE COMERÇ, "
+"INTERRUPCIONS DE LA FEINA, FALLADA O MAL FUNCIONAMENT DE L'ORDINADOR, O "
+"QUALSEVOL ALTRA PÈRDUA O DANY RELACIONAT AMB L'ÚS DEL DOCUMENT I LES "
+"VERSIONS MODIFICADES DEL DOCUMENT, FINS I TOT SI S'HA INFORMAT AQUESTA PART "
+"DE LA POSSIBILITAT D'AQUESTS DANYS."
+
+#. (itstool) path: legalnotice/para
+#: C/legal.xml:28
+msgid "DOCUMENT AND MODIFIED VERSIONS OF THE DOCUMENT ARE PROVIDED UNDER THE TERMS OF THE GNU FREE DOCUMENTATION LICENSE WITH THE FURTHER UNDERSTANDING THAT: <_:orderedlist-1/>"
+msgstr ""
+"EL DOCUMENT I LES VERSIONS MODIFICADES DEL DOCUMENT S'OFEREIXEN SOTA ELS "
+"TERMES DE LA LLICÈNCIA DE DOCUMENTACIÓ LLIURE DE GNU, TENINT EN COMPTE QUE: "
+"<_:orderedlist-1/>"
+
+#. (itstool) path: formalpara/title
+#: C/legal.xml:77
+msgid "Software Licence"
+msgstr "Llicència del programari"
+
+#. (itstool) path: formalpara/para
+#: C/legal.xml:78
+msgid "MATE Power Manager is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation; either version 2 of the License, or (at your option) any later version."
+msgstr ""
+"El gestor de l'energia de MATE és programari lliure; el podeu redistribuir i/"
+"o modificar sota els termes de la Llicència pública general de GNU tal com "
+"la publica la Free Software Foundation; ja sigui la versió 2 de la Llicència "
+"o (si ho preferiu) qualsevol versió posterior."
+
+#. (itstool) path: formalpara/para
+#: C/legal.xml:83
+msgid "MATE Power Manager is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU General Public License for more details."
+msgstr ""
+"El gestor de l'energia de MATE es distribueix amb l'expectativa que serà "
+"útil, però SENSE CAP GARANTIA; ni tan sols la garantia implícita de "
+"COMERCIALITZACIÓ o ADEQUACIÓ PER A UN PROPÒSIT PARTICULAR. Per obtenir més "
+"informació, consulteu la Llicència pública general de GNU."
+
+#. (itstool) path: formalpara/para
+#: C/legal.xml:88
+msgid "You should have received a copy of the GNU General Public License along with MATE Power Manager; if not, write to the Free Software Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA."
+msgstr ""
+"Hauríeu d'haver rebut una còpia de la Llicència pública general de GNU "
+"juntament amb el gestor de l'energia de MATE; en cas contrari, escriviu a la "
+"Free Software Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA "
+"02110-1301, USA."
